@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.847248029412">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851082553099">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -13,7 +13,7 @@
     <!-- Primary Meta Tags -->
     <title>Managing UCUM Versions</title>
     <meta name="title" content="Managing UCUM Versions">
-    <meta name="description" content="ucumate currently supports two UCUM versions: 2.1 and 2.2. The default version is 2.2 but you can change that via the properties.">
+    <meta name="description" content="ucumate currently supports three UCUM versions: 2.1, 2.2 and 2.3. The default version is 2.3 but you can change that via the properties.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://fhnaumann.github.io/ucumate/ucum_versions/">
@@ -23,7 +23,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://fhnaumann.github.io/ucumate/ucum_versions/">
     <meta property="og:title" content="Managing UCUM Versions">
-    <meta property="og:description" content="ucumate currently supports two UCUM versions: 2.1 and 2.2. The default version is 2.2 but you can change that via the properties.">
+    <meta property="og:description" content="ucumate currently supports three UCUM versions: 2.1, 2.2 and 2.3. The default version is 2.3 but you can change that via the properties.">
     <meta property="og:site_name" content="Ucumate">
     <meta property="og:locale" content="en_US">
 
@@ -31,7 +31,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://fhnaumann.github.io/ucumate/ucum_versions/">
     <meta name="twitter:title" content="Managing UCUM Versions">
-    <meta name="twitter:description" content="ucumate currently supports two UCUM versions: 2.1 and 2.2. The default version is 2.2 but you can change that via the properties.">
+    <meta name="twitter:description" content="ucumate currently supports three UCUM versions: 2.1, 2.2 and 2.3. The default version is 2.3 but you can change that via the properties.">
 
     <!-- Alternate Markdown -->
     <link rel="alternate" type="text/markdown" href="https://fhnaumann.github.io/ucumate/ucum_versions.md">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.847248029412" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851082553099" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.847248029412" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851082553099" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.847248029412" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.847248029412" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851082553099" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851082553099" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -172,22 +172,159 @@
 
                 <!-- Page content  -->
 <h1 id="managing-ucum-versions">Managing UCUM Versions</h1>
-<p><code translate="no" v-pre>ucumate</code> currently supports two UCUM versions: <code translate="no" v-pre>2.1</code> and <code translate="no" v-pre>2.2</code>. The default version is <code translate="no" v-pre>2.2</code> but you can change that
-via the properties.</p>
+<p><code translate="no" v-pre>ucumate</code> currently supports three UCUM versions: <code translate="no" v-pre>2.1</code>, <code translate="no" v-pre>2.2</code> and <code translate="no" v-pre>2.3</code>. The default version is <code translate="no" v-pre>2.3</code> but you can change
+that via the properties.</p>
 <div id="managing-ucum-versions-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-properties"><code v-pre class="language-properties"># inside ucumate.properties
-ucumate.ucumVersion=2.2</code></pre>
+ucumate.ucumVersion=2.3</code></pre>
 </doc-codeblock></div>
 <div id="managing-ucum-versions-code-2" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-java"><code v-pre class="language-java">ConfigurationRegistry.initialize(Configuration.builder().withUCUMVersion(&quot;2.2&quot;).build());</code></pre>
+<pre translate="no" class="language-java"><code v-pre class="language-java">ConfigurationRegistry.initialize(Configuration.builder().withUCUMVersion(&quot;2.3&quot;).build());</code></pre>
 </doc-codeblock></div>
 <p>You can also specify the desired version on a per-service basis. Explicitly providing a version will override the version
 specified in the properties.</p>
 <div id="managing-ucum-versions-code-3" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-java"><code v-pre class="language-java">UCUMService defaultService = new UCUMService(); // uses what is in the `ucumate.ucumVersion` property
 UCUMService service2_1 = new UCUMService(&quot;2.1&quot;);
-UCUMService service2_2 = new UCUMService(&quot;2.2&quot;);</code></pre>
+UCUMService service2_2 = new UCUMService(&quot;2.2&quot;);
+UCUMService service2_3 = new UCUMService(&quot;2.3&quot;);</code></pre>
 </doc-codeblock></div>
+<h2 id="staying-on-ucum-22">Staying on UCUM 2.2</h2>
+<p>Up to ucumate 2.0.0 the default version was <code translate="no" v-pre>2.2</code>. UCUM 2.3 corrects several unit definitions, so some results differ
+between the two versions (see below). To keep the old results, set the version explicitly:</p>
+<div id="staying-on-ucum-22-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-properties"><code v-pre class="language-properties">ucumate.ucumVersion=2.2</code></pre>
+</doc-codeblock></div>
+<h2 id="differences-between-ucum-22-and-23">Differences between UCUM 2.2 and 2.3</h2>
+<h3 id="new-units-in-23">New units in 2.3</h3>
+<retype-table copy-text="| Code | Name |
+|---|---|
+| `[acr_i]` | acre |
+| `[acr_ft]` | acre-foot |
+| `D` | debye |
+| `[UA]` | allergen unit |
+| `[Shore_A_scale]` | Shore A hardness scale |
+| `[Shore_D_scale]` | Shore D hardness scale |
+| `[Shore_OO_scale]` | Shore OO hardness scale |
+| `[Torr]` | Torr |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Code</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code translate="no" v-pre>[acr_i]</code></td>
+<td>acre</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[acr_ft]</code></td>
+<td>acre-foot</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>D</code></td>
+<td>debye</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[UA]</code></td>
+<td>allergen unit</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[Shore_A_scale]</code></td>
+<td>Shore A hardness scale</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[Shore_D_scale]</code></td>
+<td>Shore D hardness scale</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[Shore_OO_scale]</code></td>
+<td>Shore OO hardness scale</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[Torr]</code></td>
+<td>Torr</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<h3 id="changed-definitions">Changed definitions</h3>
+<p>These change the results of canonicalization and conversion:</p>
+<retype-table copy-text="| Unit | 2.2 | 2.3 |
+|---|---|---|
+| `ph` (phot) | 10⁻⁴ lx | 10⁴ lx |
+| `%[slope]` | `100tan` on `deg` | `tanTimes100` on `rad` |
+| `AU` (astronomic unit) | 149 597.870691 Mm | 149 597 870 700 m |
+| `u` (unified atomic mass unit) | 1.66053906660 × 10⁻²⁴ g | 1.66053906892 × 10⁻²⁴ g |
+| `[eps_0]` (permittivity of vacuum) | 8.854187817 × 10⁻¹² F/m | 8.8541878188 × 10⁻¹² F/m |
+| `[mu_0]` (permeability of vacuum) | exactly 4π × 10⁻⁷ N/A² | 1.25663706127 × 10⁻⁶ N/A² |">
+<div class="table-wrapper scrollbar overflow-hidden">
+<table class="comfortable">
+<thead>
+<tr>
+<th>Unit</th>
+<th>2.2</th>
+<th>2.3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code translate="no" v-pre>ph</code> (phot)</td>
+<td>10⁻⁴ lx</td>
+<td>10⁴ lx</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>%[slope]</code></td>
+<td><code translate="no" v-pre>100tan</code> on <code translate="no" v-pre>deg</code></td>
+<td><code translate="no" v-pre>tanTimes100</code> on <code translate="no" v-pre>rad</code></td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>AU</code> (astronomic unit)</td>
+<td>149 597.870691 Mm</td>
+<td>149 597 870 700 m</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>u</code> (unified atomic mass unit)</td>
+<td>1.66053906660 × 10⁻²⁴ g</td>
+<td>1.66053906892 × 10⁻²⁴ g</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[eps_0]</code> (permittivity of vacuum)</td>
+<td>8.854187817 × 10⁻¹² F/m</td>
+<td>8.8541878188 × 10⁻¹² F/m</td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>[mu_0]</code> (permeability of vacuum)</td>
+<td>exactly 4π × 10⁻⁷ N/A²</td>
+<td>1.25663706127 × 10⁻⁶ N/A²</td>
+</tr>
+</tbody>
+</table>
+</div>
+</retype-table>
+<ul>
+<li>
+<p><strong><code translate="no" v-pre>%[slope]</code>:</strong> UCUM 2.2 declared the function&#x27;s input in degrees, which contradicted its own definition
+<code translate="no" v-pre>100tan(1 rad)</code>. In 2.3, <code translate="no" v-pre>%[slope]</code> works in radians like <code translate="no" v-pre>[p'diop]</code>: 1 rad converts to 155.7408 <code translate="no" v-pre>%[slope]</code>
+(92.6216 with 2.2).</p>
+</li>
+<li>
+<p><strong><code translate="no" v-pre>Torr</code>:</strong> UCUM 2.2 has no Torr unit. ucumate&#x27;s bundled 2.2 definitions add an unofficial <code translate="no" v-pre>Torr</code> (133.322 Pa)
+because the UCUM table of example codes uses it. UCUM 2.3 officially defines <code translate="no" v-pre>[Torr]</code> as <code translate="no" v-pre>atm/760</code> (≈ 133.3224 Pa),
+so with 2.3 only <code translate="no" v-pre>[Torr]</code> is valid and plain <code translate="no" v-pre>Torr</code> is not.</p>
+</li>
+</ul>
+<h2 id="changes-to-the-bundled-definition-files">Changes to the bundled definition files</h2>
+<p>ucumate ships the official UCUM essence files with these changes:</p>
+<ul>
+<li><strong>2.2:</strong> adds the <code translate="no" v-pre>Torr</code> unit described above.</li>
+<li><strong>2.3:</strong> the binary prefixes (<code translate="no" v-pre>Ki</code>, <code translate="no" v-pre>Mi</code>, <code translate="no" v-pre>Gi</code>, <code translate="no" v-pre>Ti</code>) are moved to the start of the file, next to the other prefixes.
+The definitions themselves are unchanged.</li>
+</ul>
 
                 
                 <!-- Required only on API pages -->

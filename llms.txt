@@ -13,6 +13,6 @@
 - [Error Feedback on Validation](https://fhnaumann.github.io/ucumate/error_feedback.md): Add the dependency:
 - [Exact Math](https://fhnaumann.github.io/ucumate/exact_math.md): If you work with special units and need high precision during canonicalization or conversion then you should use this additional module.
 - [Feature Flags](https://fhnaumann.github.io/ucumate/feature_flags.md): The UCUM specification has some ambiguity, and therefore it is not easy to agree on what might be valid UCUM syntax and what not. ucumate provides some feature flags that let the developer choose by which rules to play by.
-- [Managing UCUM Versions](https://fhnaumann.github.io/ucumate/ucum_versions.md): ucumate currently supports two UCUM versions: 2.1 and 2.2. The default version is 2.2 but you can change that via the properties.
+- [Managing UCUM Versions](https://fhnaumann.github.io/ucumate/ucum_versions.md): ucumate currently supports three UCUM versions: 2.1, 2.2 and 2.3. The default version is 2.3 but you can change that via the properties.
 - [Mole <-> Mass Conversion](https://fhnaumann.github.io/ucumate/mol_mass_conversion.md): In UCUM the mol unit is defined as dimensionless, more precisely 1 mol = 6.02214076*10^23. Here is their reasoning:
 - [Ucum-Java Legacy Support](https://fhnaumann.github.io/ucumate/ucumate_ucumjava_bridge.md): ucumate offers a drop-in replacement module for Ucum-java.

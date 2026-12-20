@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.847248029412">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851082553099">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.847248029412" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851082553099" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.847248029412" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851082553099" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.847248029412" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.847248029412" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851082553099" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851082553099" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -177,7 +177,7 @@
 <pre translate="no" class="language-markup"><code v-pre class="language-markup">&lt;dependency&gt;
     &lt;groupId&gt;io.github.fhnaumann&lt;/groupId&gt;
     &lt;artifactId&gt;ucumate-ucumjava-bridge&lt;/artifactId&gt;
-    &lt;version&gt;2.0.0&lt;/version&gt;
+    &lt;version&gt;2.1.0&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
 </doc-codeblock></div>
 <p>You can construct a <code translate="no" v-pre>UcumateToUcumJavaService</code> which implements most of the functionality from the <code translate="no" v-pre>Ucum-java</code> interface definition.</p>
@@ -261,25 +261,21 @@ message with details. If the input is valid, it returns null. The <code translat
 </div>
 </retype-table>
 <h2 id="functional-xml-test-difference">Functional XML Test Difference</h2>
-<p>Please see the <a href="../tests/#conformance-to-the-ucumfunctiontestsxml">tests page</a> for the difference between <code translate="no" v-pre>ucum-java</code> and <code translate="no" v-pre>ucumate</code>. The <code translate="no" v-pre>ucumate-ucumjava-bridge</code> does change any validation or conversion logic
+<p>Please see the <a href="../tests/#conformance-to-the-ucumfunctiontestsxml">tests page</a> for the difference between <code translate="no" v-pre>ucum-java</code> and <code translate="no" v-pre>ucumate</code>. The <code translate="no" v-pre>ucumate-ucumjava-bridge</code> does not change any validation or conversion logic
 compared to the core implementation.</p>
 <h2 id="functional-json-test-difference">Functional JSON Test Difference</h2>
 <p>During the development of ucumate, a new additional <a href="../tests/">test suite</a> has been created. This adds more extensive edge case tests,
 but it also has some slightly different validation rules which will be highlighted below.</p>
-<p>Here are all the test cases from the JSON tests where <code translate="no" v-pre>ucum-java</code> differs from <code translate="no" v-pre>ucumate</code>. The <code translate="no" v-pre>ucumate-ucumjava-bridge</code> does change any validation or conversion logic
+<p>Here are all the test cases from the JSON tests where <code translate="no" v-pre>ucum-java</code> (version 1.0.12) differs from <code translate="no" v-pre>ucumate</code>. The <code translate="no" v-pre>ucumate-ucumjava-bridge</code> does not change any validation or conversion logic
 compared to the core implementation.</p>
 <retype-table copy-text="| Test ID | Input (Diplay) | Expected | Ucum-java (Actual) | Reason                                                                                                                                                                                                                                                                                     |
 |---------|----------------|----------|--------------------|--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | 32      | da             | Valid    | Invalid            | `da` is parsed as the single prefix (correctly marked as invalid). But it can also be parsed as `dezi * year` (if non-metric units are allowed to have prefixes).                                                                                                                          |
-| 52      | m\{\{\}        | Invalid  | Valid              | The UCUM spec states 'Curly brackets may not be nested' but includes `{` and `}` as valid symbols inside an annotation. This is ambiguous and there is no use case for this, so ucumate just disallows this. Also see [this discussion](https://github.com/orgs/ucum-org/discussions/380). |
 | 55      | m\{ \}         | Invalid  | Valid              | The space character is number 32, but only characters inside the range 33-126 may be used.                                                                                                                                                                                                 |
 | 66      | 2+5            | Valid    | Invalid            | `Ucum-java` does not allow integer units to be raised to an exponent. This is ambiguous in the UCUM spec but there is no real disadvantage to supporting it, so `ucumate` allows it.                                                                                                       |
 | 67      | 12+5           | Valid    | Invalid            | `Ucum-java` does not allow integer units to be raised to an exponent. This is ambiguous in the UCUM spec but there is no real disadvantage to supporting it, so `ucumate` allows it.                                                                                                       |
 | 68      | 10+5           | Valid    | Invalid            | `Ucum-java` does not allow integer units to be raised to an exponent. This is ambiguous in the UCUM spec but there is no real disadvantage to supporting it, so `ucumate` allows it.                                                                                                       |
 | 69      | 10-5           | Valid    | Invalid            | `Ucum-java` does not allow integer units to be raised to an exponent. This is ambiguous in the UCUM spec but there is no real disadvantage to supporting it, so `ucumate` allows it.                                                                                                       |
-| 71      | -1             | Invalid  | Valid              | Negative integers are not allowed in UCUM but `ucum-java` allows it.                                                                                                                                                                                                                       |
-| 71      | -5.2           | Invalid  | Valid              | Negative integers are not allowed in UCUM but `ucum-java` allows it.                                                                                                                                                                                                                       |
-| 72      | -5\{abc\}      | Invalid  | Valid              | Negative integers are not allowed in UCUM but `ucum-java` allows it.                                                                                                                                                                                                                       |
 | 73      | /Cel           | Invalid  | Valid              | Special units may not be part of a division.                                                                                                                                                                                                                                               |
 | 74      | Cel/3          | Invalid  | Valid              | Special units may not be part of a division.                                                                                                                                                                                                                                               |
 | 75      | Cel/m          | Invalid  | Valid              | Special units may not be part of a division.                                                                                                                                                                                                                                               |
@@ -288,7 +284,7 @@ compared to the core implementation.</p>
 | 83      | Cel2           | Invalid  | Valid              | Special units may not have an exponent.                                                                                                                                                                                                                                                    |
 | 84      | Cel-2          | Invalid  | Valid              | Special units may not have an exponent.                                                                                                                                                                                                                                                    |
 | 85      | m.5.Cel2.s.2   | Invalid  | Valid              | Special units may not have an exponent.                                                                                                                                                                                                                                                    |
-| 86      | m.5.Cel2.s/2   | Invalid  | Valid              | Special units may not have an exponent and may not be part of a division.                                                                                                                                                                                                                  |">
+| 92      | m.5.Cel2.s/2   | Invalid  | Valid              | Special units may not have an exponent and may not be part of a division.                                                                                                                                                                                                                  |">
 <div class="table-wrapper scrollbar overflow-hidden">
 <table class="comfortable">
 <thead>
@@ -307,13 +303,6 @@ compared to the core implementation.</p>
 <td>Valid</td>
 <td>Invalid</td>
 <td><code translate="no" v-pre>da</code> is parsed as the single prefix (correctly marked as invalid). But it can also be parsed as <code translate="no" v-pre>dezi * year</code> (if non-metric units are allowed to have prefixes).</td>
-</tr>
-<tr>
-<td>52</td>
-<td>m{{}</td>
-<td>Invalid</td>
-<td>Valid</td>
-<td>The UCUM spec states &#x27;Curly brackets may not be nested&#x27; but includes <code translate="no" v-pre>{</code> and <code translate="no" v-pre>}</code> as valid symbols inside an annotation. This is ambiguous and there is no use case for this, so ucumate just disallows this. Also see <a href="https://github.com/orgs/ucum-org/discussions/380" class="outbound" target="_blank"><span>this discussion</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a>.</td>
 </tr>
 <tr>
 <td>55</td>
@@ -349,27 +338,6 @@ compared to the core implementation.</p>
 <td>Valid</td>
 <td>Invalid</td>
 <td><code translate="no" v-pre>Ucum-java</code> does not allow integer units to be raised to an exponent. This is ambiguous in the UCUM spec but there is no real disadvantage to supporting it, so <code translate="no" v-pre>ucumate</code> allows it.</td>
-</tr>
-<tr>
-<td>71</td>
-<td>-1</td>
-<td>Invalid</td>
-<td>Valid</td>
-<td>Negative integers are not allowed in UCUM but <code translate="no" v-pre>ucum-java</code> allows it.</td>
-</tr>
-<tr>
-<td>71</td>
-<td>-5.2</td>
-<td>Invalid</td>
-<td>Valid</td>
-<td>Negative integers are not allowed in UCUM but <code translate="no" v-pre>ucum-java</code> allows it.</td>
-</tr>
-<tr>
-<td>72</td>
-<td>-5{abc}</td>
-<td>Invalid</td>
-<td>Valid</td>
-<td>Negative integers are not allowed in UCUM but <code translate="no" v-pre>ucum-java</code> allows it.</td>
 </tr>
 <tr>
 <td>73</td>
@@ -428,7 +396,7 @@ compared to the core implementation.</p>
 <td>Special units may not have an exponent.</td>
 </tr>
 <tr>
-<td>86</td>
+<td>92</td>
 <td>m.5.Cel2.s/2</td>
 <td>Invalid</td>
 <td>Valid</td>
