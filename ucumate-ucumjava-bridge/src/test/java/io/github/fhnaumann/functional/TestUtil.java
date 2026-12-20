@@ -112,11 +112,11 @@ public class TestUtil {
     }
 
     public static UCUMExpression.Term parse(String input) {
-        return ((Validator.Success) new Validator().validate(input)).term();
+        return ((Validator.Success) new Validator(VERSION).validate(input)).term();
     }
 
     public static UCUMExpression.CanonicalTerm parse_canonical(String input) {
-        return ((CanonicalizerService.Success) new Canonicalizer(new Printer(), new Validator()).canonicalize(PreciseDecimal.ONE, parse(input), false, false, Canonicalizer.UnitDirection.FROM, PreciseDecimal.ONE)).canonicalTerm();
+        return ((CanonicalizerService.Success) new Canonicalizer(new Printer(), new Validator(VERSION)).canonicalize(PreciseDecimal.ONE, parse(input), false, false, Canonicalizer.UnitDirection.FROM, PreciseDecimal.ONE)).canonicalTerm();
     }
 
     public static String print(UCUMExpression UCUMExpression) {

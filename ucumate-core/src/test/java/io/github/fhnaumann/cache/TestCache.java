@@ -24,18 +24,21 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class TestCache {
 
     private static final Configuration ALL_ENABLED = Configuration.builder()
+            .withUCUMVersion(UcumVersion.getLatest().getVersion())
             .enableMolMassConversion(true)
             .enablePrefixOnNonMetricUnits(true)
             .allowAnnotAfterParens(true)
             .build();
 
     private static final Configuration DISABLE_PREFIX_ON_NON_METRIC = Configuration.builder()
+            .withUCUMVersion(UcumVersion.getLatest().getVersion())
             .enableMolMassConversion(true)
             .enablePrefixOnNonMetricUnits(false)
             .allowAnnotAfterParens(true)
             .build();
 
     private static final Configuration DISABLE_MOL_MASS_CONVERSION = Configuration.builder()
+            .withUCUMVersion(UcumVersion.getLatest().getVersion())
             .enableMolMassConversion(false)
             .enablePrefixOnNonMetricUnits(true)
             .allowAnnotAfterParens(true)
@@ -46,7 +49,7 @@ public class TestCache {
 
     @BeforeAll
     public static void init() {
-        validatorService = new Validator();
+        validatorService = new Validator(UcumVersion.getLatest());
         converterService = new Converter(new Printer(), validatorService);
         Properties props = new Properties();
         props.setProperty("ucumate.cache.enable", "true");
