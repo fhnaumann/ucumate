@@ -1,5 +1,7 @@
 package io.github.fhnaumann;
 
+import io.github.fhnaumann.funcs.UCUMService;
+import io.github.fhnaumann.model.UcumVersion;
 import org.fhir.ucum.UcumEssenceService;
 import org.fhir.ucum.UcumException;
 import org.junit.jupiter.api.BeforeAll;
@@ -16,8 +18,11 @@ public class UcumateToUcumJavaTestBase {
 
     @BeforeAll
     public static void init() throws UcumException {
-        oldService = new UcumEssenceService(UcumateToUcumJavaTestBase.class.getResourceAsStream("/ucum-essence-2_2.xml"));
-        newService = new UcumateToUcumJavaService(UcumateToUcumJavaTestBase.class.getResourceAsStream("/ucum-essence-2_2.xml"));
+        // both sides have to use the same UCUM version, otherwise the comparisons fail on definitions that changed between versions
+        UcumVersion version = UcumVersion.getLatest();
+        String essenceFile = "/ucum-essence-%s.xml".formatted(version.getVersion().replace(".", "_"));
+        oldService = new UcumEssenceService(UcumateToUcumJavaTestBase.class.getResourceAsStream(essenceFile));
+        newService = new UcumateToUcumJavaService(UcumateToUcumJavaTestBase.class.getResourceAsStream(essenceFile), new UCUMService(version));
     }
 
     protected static Stream<String> provide_units() {

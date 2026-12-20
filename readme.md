@@ -11,12 +11,12 @@ An [online demo](https://virtuous-respect-production.up.railway.app/) is also av
 <dependency>
     <groupId>com.github.fhnaumann.ucumate</groupId>
     <artifactId>ucumate-core</artifactId>
-    <version>2.0.0</version>
+    <version>2.1.0</version>
 </dependency>
 ```
 
 ```java
-UCUMService ucumService = new UCUMService(); // default version is 2.2, but you can also specify a different version
+UCUMService ucumService = new UCUMService(); // default version is 2.3, but you can also specify a different version
 LookupResult lookupResult = ucumService.lookup("m");
 String print = ucumService.print("cm");
 ValidationResult valResult = ucumService.validate("cm");

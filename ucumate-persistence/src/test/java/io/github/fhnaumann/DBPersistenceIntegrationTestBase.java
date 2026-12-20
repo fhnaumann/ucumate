@@ -46,7 +46,7 @@ public abstract class DBPersistenceIntegrationTestBase {
 
     @BeforeEach
     public void setup() throws SQLException {
-        ConfigurationRegistry.initialize(Configuration.builder().enableSQLitePersistence(false).withUCUMVersion(UcumVersion.V2_2.getVersion()).build());
+        ConfigurationRegistry.initialize(Configuration.builder().enableSQLitePersistence(false).withUCUMVersion(UcumVersion.getLatest().getVersion()).build());
         ConnectionPoolFactory.shutdownAll();
         registerPersistenceProvider();
         PersistenceRegistry.disableInMemoryCache(true);
@@ -109,7 +109,7 @@ public abstract class DBPersistenceIntegrationTestBase {
     @MethodSource("provideValidationPersistence")
     public void can_persist_validation(String input, boolean valid) {
         validatorService.validate(input);
-        Validator.ValidationResult fromCache = PersistenceRegistry.getInstance().getValidated(ValKey.of(input, UcumVersion.V2_2));
+        Validator.ValidationResult fromCache = PersistenceRegistry.getInstance().getValidated(ValKey.of(input, UcumVersion.getLatest()));
         boolean actualValid = switch (fromCache) {
             case Validator.Failure failure -> false;
             case Validator.Success success -> true;

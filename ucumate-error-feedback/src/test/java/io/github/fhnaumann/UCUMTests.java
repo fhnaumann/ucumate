@@ -31,7 +31,7 @@ public class UCUMTests {
         ConfigurationRegistry.initialize(null);
         testSuite = TestCaseLoader.load();
         service = new UCUMService();
-        service.setValidatorService(new FeedbackValidator(UcumVersion.V2_2));
+        service.setValidatorService(new FeedbackValidator(UcumVersion.getLatest()));
 
     }
 

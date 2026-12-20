@@ -22,9 +22,9 @@ public class UCUMVersioningTest {
     }
 
     @Test
-    public void test_default_UCUM_version_is_2_2() {
+    public void test_default_UCUM_version_is_2_3() {
         ConfigurationRegistry.initialize(null);
-        assertThat(new UCUMService().getUCUMVersion()).isEqualTo(UcumVersion.V2_2);
+        assertThat(new UCUMService().getUCUMVersion()).isEqualTo(UcumVersion.V2_3);
     }
 
     @Test

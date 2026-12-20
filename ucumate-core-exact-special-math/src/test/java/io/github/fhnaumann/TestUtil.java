@@ -12,7 +12,7 @@ import io.github.fhnaumann.util.UCUMRegistry;
 
 public class TestUtil {
 
-    private static final UcumVersion VERSION = UcumVersion.V2_2;
+    private static final UcumVersion VERSION = UcumVersion.getLatest();
 
     private static final UCUMSyntaxPrinter ucumSyntaxPrinter = new UCUMSyntaxPrinter();
     private static final WolframAlphaSyntaxPrinter wolframAlphaSyntaxPrinter = new WolframAlphaSyntaxPrinter();

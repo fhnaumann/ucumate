@@ -45,7 +45,7 @@ public class UCUMFunctionalTests {
 
     @BeforeAll
     public static void init() {
-        registry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(UcumVersion.V2_2);
+        registry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(UcumVersion.getLatest());
         printerService = new Printer();
         validatorService = new Validator();
         converterService = new Converter(printerService, validatorService);
