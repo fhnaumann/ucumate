@@ -7,8 +7,8 @@ This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 Unified Code for Units of Measure (UCUM)
 ---------------------------------------------------------------------------
 
-ucumate-core bundles the UCUM essence files ucum-essence-2_1.xml and
-ucum-essence-2_2.xml.
+ucumate-core bundles the UCUM essence files ucum-essence-2_1.xml,
+ucum-essence-2_2.xml and ucum-essence-2_3.xml.
 
 Copyright 1999-2024 Regenstrief Institute, Inc. All rights reserved.
 
@@ -23,3 +23,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 
 Note: the bundled ucum-essence-2_2.xml adds a definition for "Torr", which is
 not part of the official UCUM 2.2 release.
+
+Note: in the bundled ucum-essence-2_3.xml the binary prefixes (Ki, Mi, Gi, Ti)
+were moved to the start of the file, next to the other prefixes. The
+definitions themselves are unchanged from the official UCUM 2.3 release.

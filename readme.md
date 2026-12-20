@@ -16,7 +16,7 @@ An [online demo](https://virtuous-respect-production.up.railway.app/) is also av
 ```
 
 ```java
-UCUMService ucumService = new UCUMService(); // default version is 2.2, but you can also specify a different version
+UCUMService ucumService = new UCUMService(); // default version is 2.3, but you can also specify a different version
 LookupResult lookupResult = ucumService.lookup("m");
 String print = ucumService.print("cm");
 ValidationResult valResult = ucumService.validate("cm");

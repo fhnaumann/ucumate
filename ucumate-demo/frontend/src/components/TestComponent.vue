@@ -92,10 +92,11 @@
                 and <a href="https://ucum.nlm.nih.gov/ucum-lhc/demo.html" target="_blank" class="font-semibold underline">ucum-lhc</a>.
               </li>
               <li>
-                The "Torr" unit was added.
+                For UCUM 2.2 and below, the "Torr" unit was added.
                 <a href="https://github.com/ucum-org/ucum/issues/289" target="_blank" class="font-semibold underline">
                   It was probably an accident that is was left out.
                 </a>
+                UCUM 2.3 officially defines it as "[Torr]", so plain "Torr" is not valid there.
               </li>
             </ul>
           </li>

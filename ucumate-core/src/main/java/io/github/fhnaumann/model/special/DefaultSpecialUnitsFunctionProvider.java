@@ -28,7 +28,8 @@ public class DefaultSpecialUnitsFunctionProvider implements SpecialUnitsFunction
             )
         );
         /*
-        Probably a mistake in the spec. tanTimes100 seems to be equivalent to 100tan while it is never mentioned elsewhere in the spec.
+        UCUM 2.3 uses tanTimes100 (on rad) for both %[slope] and [p'diop]. UCUM 2.1 and 2.2 used 100tan for %[slope]
+        (wrongly on deg) and tanTimes100 for [p'diop]. 100tan is kept as an alias so the older essence files still load.
          */
         tmpMap.put("tanTimes100", of(
                 number -> Math.tan(number) * 100, // rad to prism diopter value
