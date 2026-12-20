@@ -21,7 +21,7 @@ import static org.junit.jupiter.api.Assumptions.assumeFalse;
 
 public class TestUtil {
 
-    private static final ValidatorService validatorService = new Validator();
+    private static final ValidatorService validatorService = new Validator(UcumVersion.getLatest());
     private static final CanonicalizerService canonicalizerService = new Canonicalizer(new Printer(), validatorService);
 
     private static final BigDecimal EPSILON = new BigDecimal("0.00001");
