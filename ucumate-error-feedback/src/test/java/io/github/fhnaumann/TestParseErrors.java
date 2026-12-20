@@ -38,7 +38,7 @@ public class TestParseErrors {
 
     @BeforeAll
     public static void init() {
-        validatorService = new FeedbackValidator(UcumVersion.V2_2);
+        validatorService = new FeedbackValidator(UcumVersion.getLatest());
     }
 
     @ParameterizedTest

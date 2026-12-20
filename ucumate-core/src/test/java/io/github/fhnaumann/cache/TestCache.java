@@ -64,7 +64,7 @@ public class TestCache {
         Validator.ValidationResult valResult = validatorService.validate(expression);
         assertThat(valResult).isInstanceOf(Validator.Failure.class);
         System.out.println(ConfigurationRegistry.get());
-        Validator.ValidationResult allEnabledValResult = PersistenceRegistry.getInstance().getValidated(new ValKey(expression, ALL_ENABLED.asFeatureFlags(), UcumVersion.V2_2));
+        Validator.ValidationResult allEnabledValResult = PersistenceRegistry.getInstance().getValidated(new ValKey(expression, ALL_ENABLED.asFeatureFlags(), UcumVersion.getLatest()));
         assertThat(allEnabledValResult).isInstanceOf(Validator.Success.class);
     }
 

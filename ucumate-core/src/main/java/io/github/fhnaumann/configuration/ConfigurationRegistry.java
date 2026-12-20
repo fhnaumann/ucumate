@@ -1,15 +1,13 @@
 package io.github.fhnaumann.configuration;
 
+import io.github.fhnaumann.model.UcumVersion;
 import io.github.fhnaumann.util.LogUtil;
 import io.github.fhnaumann.util.ReflectionUtil;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.io.IOException;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Properties;
-import java.util.Set;
+import java.util.*;
 
 /**
  * @author Felix Naumann
@@ -22,7 +20,9 @@ public class ConfigurationRegistry {
     private static final String FALLBACK_CONFIG_FILE = "ucumate_fallback.properties";
     private static final String DEV_CONFIG_FILE = "ucumate.properties";
 
-    public static final List<String> SUPPORTED_UCUM_VERSIONS = List.of("2.2", "2.1");
+    public static final List<String> SUPPORTED_UCUM_VERSIONS = Arrays.stream(UcumVersion.values())
+            .map(UcumVersion::getVersion)
+            .toList();
 
     private ConfigurationRegistry() {
     }

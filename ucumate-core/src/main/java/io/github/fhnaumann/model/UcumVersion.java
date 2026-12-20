@@ -10,6 +10,7 @@ import java.util.Optional;
  * @author Felix Naumann
  */
 public enum UcumVersion {
+    V2_3("2.3"),
     V2_2("2.2"),
     V2_1("2.1");
 
@@ -26,6 +27,7 @@ public enum UcumVersion {
 
     public static UcumVersion fromVersionString(String version) {
         return switch (version) {
+            case "2.3" -> V2_3;
             case "2.2" -> V2_2;
             case "2.1"-> V2_1;
             default -> LogUtil.logAndThrow(log, "Unknown UCUM version {}.", version);
@@ -41,6 +43,6 @@ public enum UcumVersion {
     }
 
     public static UcumVersion getLatest() {
-        return V2_2;
+        return V2_3;
     }
 }

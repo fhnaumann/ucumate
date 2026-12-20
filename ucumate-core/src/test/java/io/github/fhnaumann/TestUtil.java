@@ -29,7 +29,7 @@ public class TestUtil {
     private static final UCUMSyntaxPrinter ucumSyntaxPrinter = new UCUMSyntaxPrinter();
     private static final WolframAlphaSyntaxPrinter wolframAlphaSyntaxPrinter = new WolframAlphaSyntaxPrinter();
 
-    private static final VersionSpecificUCUMRegistry ucumRegistry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(UcumVersion.V2_2);
+    private static final VersionSpecificUCUMRegistry ucumRegistry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(UcumVersion.getLatest());
 
     public static final UCUMDefinition.UCUMPrefix giga = getUCUMPrefix("G");
     public static final UCUMDefinition.UCUMPrefix mega = getUCUMPrefix("M");

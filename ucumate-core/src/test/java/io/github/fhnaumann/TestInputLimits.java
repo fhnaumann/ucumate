@@ -104,7 +104,7 @@ public class TestInputLimits {
 
     @Test
     public void already_parsed_terms_are_checked() {
-        UCUMService unlimited = new UCUMService(UcumVersion.V2_2, InputLimits.unlimited());
+        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), InputLimits.unlimited());
         UCUMExpression.Term term = unlimited.parseOrError("[pi]99999");
         assertThat(service.canonicalize(term)).isInstanceOf(ValidatorService.InputLimitExceeded.class);
         assertThat(service.checkRelation(term, term)).isInstanceOf(ValidatorService.InputLimitExceeded.class);
@@ -121,7 +121,7 @@ public class TestInputLimits {
 
     @Test
     public void limits_can_be_disabled_per_instance() {
-        UCUMService unlimited = new UCUMService(UcumVersion.V2_2, InputLimits.unlimited());
+        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), InputLimits.unlimited());
         assertThat(unlimited.validateToBool("[pi]301")).isTrue();
         assertThat(unlimited.canonicalize("[pi]301")).isInstanceOf(CanonicalizerService.Success.class);
         assertThat(unlimited.convert("1e1000", "g", "g")).isInstanceOf(ConverterService.Success.class);
@@ -137,7 +137,7 @@ public class TestInputLimits {
     @Test
     public void instance_limits_override_global_limits() {
         ConfigurationRegistry.initialize(Configuration.builder().inputLimits(InputLimits.unlimited()).build());
-        UCUMService strict = new UCUMService(UcumVersion.V2_2, new InputLimits(true, 20, 5, 10));
+        UCUMService strict = new UCUMService(UcumVersion.getLatest(), new InputLimits(true, 20, 5, 10));
         assertThat(strict.canonicalize("m5")).isInstanceOf(CanonicalizerService.Success.class);
         assertThat(strict.canonicalize("m6")).isInstanceOf(ValidatorService.InputLimitExceeded.class);
         assertThat(strict.canonicalize("m{" + "x".repeat(50) + "}.s")).isInstanceOf(CanonicalizerService.Success.class);
@@ -149,7 +149,7 @@ public class TestInputLimits {
     @ValueSource(strings = {"m99999999999", "99999999999", "10*99999999999", "m-99999999999"})
     public void numbers_overflowing_int_are_invalid_instead_of_throwing(String unit) {
         assertThat(service.validate(unit)).isInstanceOf(ValidatorService.Failure.class);
-        UCUMService unlimited = new UCUMService(UcumVersion.V2_2, InputLimits.unlimited());
+        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), InputLimits.unlimited());
         assertThat(unlimited.validate(unit)).isInstanceOf(ValidatorService.Failure.class);
         assertThat(unlimited.convert(unit, "m")).isInstanceOf(ValidatorService.ParserError.class);
     }
