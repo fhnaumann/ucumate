@@ -2034,7 +2034,14 @@
     { "id":  "conv-special-69", "conversionFactor": "1", "from": "B[kW]", "resultingConversionFactor": "10", "to": "kW", "valid": true, "reason": ""},
     { "id":  "conv-special-70", "conversionFactor": "1", "from": "[m/s2/Hz^(1/2)]", "resultingConversionFactor": "1", "to": "m2/s4/Hz", "valid": true, "reason": ""},
     { "id":  "conv-special-71", "conversionFactor": "9", "from": "[m/s2/Hz^(1/2)]", "resultingConversionFactor": "81", "to": "m2/s4/Hz", "valid": true, "reason": ""},
-    { "id":  "conv-special-72", "conversionFactor": "4", "from": "bit_s", "resultingConversionFactor": "16", "to": "1", "valid": true, "reason": ""}
+    { "id":  "conv-special-72", "conversionFactor": "4", "from": "bit_s", "resultingConversionFactor": "16", "to": "1", "valid": true, "reason": ""},
+    { "id":  "conv-special-73", "conversionFactor": "3", "from": "bit_s", "resultingConversionFactor": "8", "to": "1", "valid": true, "reason": ""},
+    { "id":  "conv-special-74", "conversionFactor": "8", "from": "bit_s", "resultingConversionFactor": "256", "to": "1", "valid": true, "reason": ""},
+    { "id":  "conv-special-75", "conversionFactor": "0", "from": "bit_s", "resultingConversionFactor": "1", "to": "1", "valid": true, "reason": "2^0 = 1"},
+    { "id":  "conv-special-76", "conversionFactor": "0.5", "from": "bit_s", "resultingConversionFactor": "1.41421356237309", "to": "1", "valid": true, "reason": "2^0.5, non-integer exponent"},
+    { "id":  "conv-special-77", "conversionFactor": "8", "from": "1", "resultingConversionFactor": "3", "to": "bit_s", "valid": true, "reason": "ld(8) = 3"},
+    { "id":  "conv-special-78", "conversionFactor": "1", "from": "1", "resultingConversionFactor": "0", "to": "bit_s", "valid": true, "reason": "ld(1) = 0"},
+    { "id":  "conv-special-79", "conversionFactor": "3", "from": "1", "resultingConversionFactor": "1.58496250072115", "to": "bit_s", "valid": true, "reason": "ld(3), non-integer result"}
 
   ]
 }

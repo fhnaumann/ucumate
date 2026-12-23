@@ -60,7 +60,7 @@ public class PreciseSpecialUnitsFunctionProvider implements SpecialUnitsFunction
         ));
         tmpMap.put("ld", ofBigDecimal(
                 bigDecimal -> BigDecimalMath.log(bigDecimal, mathContext).divide(BigDecimalMath.log(BigDecimal.TWO, mathContext), mathContext),
-                bigDecimal -> BigDecimalMath.pow(bigDecimal, BigDecimal.TWO, mathContext)
+                bigDecimal -> BigDecimalMath.pow(BigDecimal.TWO, bigDecimal, mathContext)
         ));
         return tmpMap;
     }
