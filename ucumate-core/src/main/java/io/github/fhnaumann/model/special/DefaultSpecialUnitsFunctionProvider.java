@@ -63,7 +63,7 @@ public class DefaultSpecialUnitsFunctionProvider implements SpecialUnitsFunction
         ));
         tmpMap.put("ld", of(
             number -> Math.log(number) / Math.log(2),
-            number -> Math.pow(number, 2)
+            number -> Math.pow(2, number)
         ));
         return tmpMap;
     }
