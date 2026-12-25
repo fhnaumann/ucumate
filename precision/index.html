@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851544328942">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851548389474">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -39,11 +39,11 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851544328942" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851548389474" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851544328942" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851548389474" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851544328942" data-turbo-eval="false" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851548389474" data-turbo-eval="false" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -192,6 +192,24 @@ or should it still be marked as infinite precision and just show the 100 digits.
 <p>Additionally, special units also use other more complex math functions. It is not feasible to implement them all with scientific
 rounding. Therefore, another math lib (big-math) has to be used. In cases where really precise rounding together with
 special units is needed, this lib would have to be used.</p>
+<h2 id="what-ucumate-guarantees">What ucumate guarantees</h2>
+<p>UCUM does not define how precise a conversion has to be. In ucumate the last digits of a result may be off, but small
+results keep their significant digits and are not rounded to 0 just because they are small.</p>
+<ul>
+<li>
+<p><strong>Divisions</strong> that don&#x27;t have an exact result keep at least 50 decimal places and at least 50 significant digits. The number
+can be changed with the system property <code translate="no" v-pre>ucumate.precision.unlimitedScale</code>.</p>
+</li>
+<li>
+<p><strong>Special units</strong> (i.e. <code translate="no" v-pre>Cel</code> or <code translate="no" v-pre>[pH]</code>) are calculated with <code translate="no" v-pre>double</code> by default, so only about 15 digits are reliable. For
+example, <code translate="no" v-pre>37 Cel</code> is <code translate="no" v-pre>98.59999999999997 [degF]</code>. Results that are too small for a <code translate="no" v-pre>double</code> (below about <code translate="no" v-pre>1e-324</code>)
+are rounded to 0 and results that are too large (above about <code translate="no" v-pre>1e308</code>) are a failure. Use the
+<a href="../exact_math/">exact math module</a> if you need more.</p>
+</li>
+<li>
+<p><strong>Undefined results</strong> (i.e. <code translate="no" v-pre>0 mol/l</code> in <code translate="no" v-pre>[pH]</code> or a division by zero) are always a failure (<code translate="no" v-pre>NotCalculable</code>).</p>
+</li>
+</ul>
 <h2 id="definitions">Definitions</h2>
 <p><strong>Significant digits</strong>:</p>
 <p>Digits that convey important information regarding the number they are part of.
