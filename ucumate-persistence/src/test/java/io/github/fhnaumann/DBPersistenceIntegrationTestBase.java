@@ -1,5 +1,6 @@
 package io.github.fhnaumann;
 
+import io.github.fhnaumann.configuration.CacheConfiguration;
 import io.github.fhnaumann.configuration.CanonKey;
 import io.github.fhnaumann.configuration.Configuration;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
@@ -29,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class DBPersistenceIntegrationTestBase {
 
+    private static final CacheConfiguration ENABLED_CACHE = new CacheConfiguration(true, 10000, 10000, false, false, false, "");
+
     protected abstract void registerPersistenceProvider();
     protected abstract void clearDatabaseState();
 
@@ -56,8 +59,33 @@ public abstract class DBPersistenceIntegrationTestBase {
     @AfterEach
     public void cleanup() {
         PersistenceRegistry.getInstance().close();
+        PersistenceRegistry.disableInMemoryCache(true);
     }
 
+    /**
+     * Simulates a restart with the in-memory cache enabled: All rows of the database are loaded into an empty cache.
+     */
+    protected void restartWithCache() {
+        restartWithCache(this::registerPersistenceProvider);
+    }
+
+    protected static void restartWithCache(Runnable registration) {
+        PersistenceRegistry.getInstance().close();
+        ConnectionPoolFactory.shutdownAll();
+        PersistenceRegistry.initCache(ENABLED_CACHE);
+        registration.run();
+    }
+
+    private static PreciseDecimal convert(UcumVersion version, String factor, String from, String to) {
+        ConverterService converter = new Converter(version, new Printer(), new Validator(version));
+        ConverterService.ConversionResult result = converter.convert(factor, from, to);
+        assertThat(result).isInstanceOf(ConverterService.Success.class);
+        return ((ConverterService.Success) result).conversionFactor();
+    }
+
+    private static CanonKey canonKey(String unit, UcumVersion version) {
+        return CanonKey.of(Validator.parseByPassChecks(unit, version), version);
+    }
 
     @Test
     public void can_persist_canonicalization() {
@@ -125,5 +153,20 @@ public abstract class DBPersistenceIntegrationTestBase {
                 Arguments.of("[ft_i]", true),
                 Arguments.of("invalid", false)
         );
+    }
+
+    @Test
+    public void stored_rows_are_loaded_with_their_own_version() {
+        assertThat(convert(UcumVersion.V2_2, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("0.0001"));
+        assertThat(convert(UcumVersion.V2_2, "1", "Torr", "Pa")).isEqualTo(new PreciseDecimal("133.322"));
+
+        restartWithCache();
+
+        assertThat(PersistenceRegistry.getInstance().getAllCanonical())
+                .containsKeys(canonKey("ph", UcumVersion.V2_2), canonKey("Torr", UcumVersion.V2_2))
+                .doesNotContainKey(canonKey("ph", UcumVersion.V2_3));
+        assertThat(convert(UcumVersion.V2_3, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("10000"));
+        assertThat(convert(UcumVersion.V2_2, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("0.0001"));
+        assertThat(convert(UcumVersion.V2_2, "1", "Torr", "Pa")).isEqualTo(new PreciseDecimal("133.322"));
     }
 }

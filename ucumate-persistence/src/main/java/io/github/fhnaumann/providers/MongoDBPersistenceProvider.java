@@ -91,34 +91,29 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
     public Map<CanonKey, Canonicalizer.CanonicalStepResult> getAllCanonical() {
         Map<CanonKey, Canonicalizer.CanonicalStepResult> resultMap = new HashMap<>();
 
-        for(UcumVersion ucumVersion : UcumVersion.values()) {
-            for (Document doc : canonicalColl.find()) {
-                String unitKey = doc.getString("unit_key");
-                CanonKey canonKey = CanonKey.fromStorageKey(unitKey, ucumVersion);
-                if(canonKey.version() != ucumVersion) {
-                    continue;
-                }
-                String termStr = doc.getString("term");
-                UCUMExpression.Term term = Validator.parseCanonical(termStr, ucumVersion);
-                PreciseDecimal magnitude = new PreciseDecimal(doc.getString("magnitude"));
-                PreciseDecimal cfPrefix = new PreciseDecimal(doc.getString("cfPrefix"));
+        for (Document doc : canonicalColl.find()) {
+            String unitKey = doc.getString("unit_key");
+            CanonKey canonKey = CanonKey.fromStorageKey(unitKey);
+            String termStr = doc.getString("term");
+            UCUMExpression.Term term = Validator.parseCanonical(termStr, canonKey.version());
+            PreciseDecimal magnitude = new PreciseDecimal(doc.getString("magnitude"));
+            PreciseDecimal cfPrefix = new PreciseDecimal(doc.getString("cfPrefix"));
 
-                boolean special = doc.getBoolean("special", false);
-                UCUMDefinition.UCUMFunction func = null;
+            boolean special = doc.getBoolean("special", false);
+            UCUMDefinition.UCUMFunction func = null;
 
-                if(special) {
-                    String name = doc.getString("specialName");
-                    String unit = doc.getString("specialUnit");
-                    String value = doc.getString("specialValue");
-                    func = new UCUMDefinition.UCUMFunction(name, new PreciseDecimal(value), unit);
-                }
-
-                Canonicalizer.CanonicalStepResult result = new Canonicalizer.CanonicalStepResult(
-                        term, magnitude, cfPrefix, special, func
-                );
-
-                resultMap.put(canonKey, result);
+            if(special) {
+                String name = doc.getString("specialName");
+                String unit = doc.getString("specialUnit");
+                String value = doc.getString("specialValue");
+                func = new UCUMDefinition.UCUMFunction(name, new PreciseDecimal(value), unit);
             }
+
+            Canonicalizer.CanonicalStepResult result = new Canonicalizer.CanonicalStepResult(
+                    term, magnitude, cfPrefix, special, func
+            );
+
+            resultMap.put(canonKey, result);
         }
 
         return resultMap;

@@ -10,7 +10,6 @@ import io.github.fhnaumann.funcs.ValidatorService;
 import io.github.fhnaumann.funcs.printer.UCUMSyntaxPrinter;
 import io.github.fhnaumann.model.UCUMDefinition;
 import io.github.fhnaumann.model.UCUMExpression;
-import io.github.fhnaumann.model.UcumVersion;
 import io.github.fhnaumann.persistence.PersistenceProvider;
 import io.github.fhnaumann.util.PreciseDecimal;
 import org.slf4j.Logger;
@@ -201,38 +200,36 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
         try (PreparedStatement stmt = connection.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
 
-            for(UcumVersion ucumVersion : UcumVersion.values()) {
-                while (rs.next()) {
-                    String unitKey = rs.getString("unit_key");
-                    CanonKey canonKey = CanonKey.fromStorageKey(unitKey, ucumVersion);
-                    String magnitudeStr = rs.getString("magnitude");
-                    String cfPrefixStr = rs.getString("cfPrefix");
-                    String termStr = rs.getString("term");
-                    boolean special = rs.getBoolean("special");
-                    UCUMExpression.Term term = Validator.parseCanonical(termStr, ucumVersion);
-                    PreciseDecimal magnitude = new PreciseDecimal(magnitudeStr);
-                    PreciseDecimal cfPrefix = new PreciseDecimal(cfPrefixStr);
+            while (rs.next()) {
+                String unitKey = rs.getString("unit_key");
+                CanonKey canonKey = CanonKey.fromStorageKey(unitKey);
+                String magnitudeStr = rs.getString("magnitude");
+                String cfPrefixStr = rs.getString("cfPrefix");
+                String termStr = rs.getString("term");
+                boolean special = rs.getBoolean("special");
+                UCUMExpression.Term term = Validator.parseCanonical(termStr, canonKey.version());
+                PreciseDecimal magnitude = new PreciseDecimal(magnitudeStr);
+                PreciseDecimal cfPrefix = new PreciseDecimal(cfPrefixStr);
 
-                    UCUMDefinition.UCUMFunction function = null;
-                    if (special) {
-                        String name = rs.getString("specialName");
-                        String unit = rs.getString("specialUnit");
-                        String valueStr = rs.getString("specialValue");
-                        function = new UCUMDefinition.UCUMFunction(name, new PreciseDecimal(valueStr), unit);
-                    }
-
-                    Canonicalizer.CanonicalStepResult step = new Canonicalizer.CanonicalStepResult(
-                            term,
-                            magnitude,
-                            cfPrefix,
-                            special,
-                            function
-                    );
-
-                    logger.debug("Loaded {} from data source into cache.", unitKey);
-
-                    resultMap.put(canonKey, step);
+                UCUMDefinition.UCUMFunction function = null;
+                if (special) {
+                    String name = rs.getString("specialName");
+                    String unit = rs.getString("specialUnit");
+                    String valueStr = rs.getString("specialValue");
+                    function = new UCUMDefinition.UCUMFunction(name, new PreciseDecimal(valueStr), unit);
                 }
+
+                Canonicalizer.CanonicalStepResult step = new Canonicalizer.CanonicalStepResult(
+                        term,
+                        magnitude,
+                        cfPrefix,
+                        special,
+                        function
+                );
+
+                logger.debug("Loaded {} from data source into cache.", unitKey);
+
+                resultMap.put(canonKey, step);
             }
 
         } catch (SQLException e) {
