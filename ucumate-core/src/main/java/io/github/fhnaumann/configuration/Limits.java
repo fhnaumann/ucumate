@@ -20,29 +20,29 @@ import java.util.Properties;
  *                       molar mass coefficient), when written without scientific notation. I.e. <code>5e3</code> has 4 digits.
  * @author Felix Naumann
  */
-public record InputLimits(boolean enable, int maxUnitLength, int maxTotalExponent, int maxValueDigits) {
+public record Limits(boolean enable, int maxUnitLength, int maxTotalExponent, int maxValueDigits) {
 
     public static final int DEFAULT_MAX_UNIT_LENGTH = 1000;
     public static final int DEFAULT_MAX_TOTAL_EXPONENT = 300;
     public static final int DEFAULT_MAX_VALUE_DIGITS = 1000;
 
-    public static InputLimits defaults() {
-        return new InputLimits(true, DEFAULT_MAX_UNIT_LENGTH, DEFAULT_MAX_TOTAL_EXPONENT, DEFAULT_MAX_VALUE_DIGITS);
+    public static Limits defaults() {
+        return new Limits(true, DEFAULT_MAX_UNIT_LENGTH, DEFAULT_MAX_TOTAL_EXPONENT, DEFAULT_MAX_VALUE_DIGITS);
     }
 
     /**
      * @return Limits that are never enforced. This is the behaviour of ucumate before the limits were introduced.
      */
-    public static InputLimits unlimited() {
-        return new InputLimits(false, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    public static Limits unlimited() {
+        return new Limits(false, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
     }
 
-    public static InputLimits fromProps(Properties properties) {
+    public static Limits fromProps(Properties properties) {
         boolean enable = Boolean.parseBoolean(properties.getProperty("ucumate.limits.enable", "true"));
         int maxUnitLength = Integer.parseInt(properties.getProperty("ucumate.limits.maxUnitLength", Integer.toString(DEFAULT_MAX_UNIT_LENGTH)));
         int maxTotalExponent = Integer.parseInt(properties.getProperty("ucumate.limits.maxTotalExponent", Integer.toString(DEFAULT_MAX_TOTAL_EXPONENT)));
         int maxValueDigits = Integer.parseInt(properties.getProperty("ucumate.limits.maxValueDigits", Integer.toString(DEFAULT_MAX_VALUE_DIGITS)));
-        return new InputLimits(enable, maxUnitLength, maxTotalExponent, maxValueDigits);
+        return new Limits(enable, maxUnitLength, maxTotalExponent, maxValueDigits);
     }
 
     public Properties asProps() {

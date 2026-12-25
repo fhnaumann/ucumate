@@ -10,14 +10,14 @@ import pytest
 from ucumate import (
     UCUMService,
     CanonicalizationSuccess,
-    CanonicalizationFailedInputLimitExceeded,
+    CanonicalizationFailedLimitExceeded,
     CanonicalizationFailedParserError,
     ConversionSuccess,
     ConversionFailedBaseDimensionMismatch,
-    ConversionFailedInputLimitExceeded,
+    ConversionFailedLimitExceeded,
     ConversionFailedParserError,
     PrintType,
-    RelationInputLimitExceeded,
+    RelationLimitExceeded,
     RelationIsCommensurable,
     RelationIsEqual,
     RelationNotCommensurable,
@@ -148,7 +148,7 @@ TOO_LARGE_EXPONENT = "m301"
 TOO_MANY_DIGITS = "1" * 1001
 
 
-class TestInputLimits:
+class TestLimits:
     def test_validate(self, svc):
         result = svc.validate(TOO_LONG)
         assert isinstance(result, ValidationFailure)
@@ -162,7 +162,7 @@ class TestInputLimits:
     ])
     def test_canonicalize(self, svc, kwargs):
         result = svc.canonicalize(**kwargs)
-        assert isinstance(result, CanonicalizationFailedInputLimitExceeded)
+        assert isinstance(result, CanonicalizationFailedLimitExceeded)
         assert "limit" in result.reason
 
     @pytest.mark.parametrize("kwargs", [
@@ -173,19 +173,19 @@ class TestInputLimits:
     ])
     def test_convert(self, svc, kwargs):
         result = svc.convert(**kwargs)
-        assert isinstance(result, ConversionFailedInputLimitExceeded)
+        assert isinstance(result, ConversionFailedLimitExceeded)
         assert "limit" in result.reason
 
     @pytest.mark.parametrize("term", [TOO_LONG, TOO_LARGE_EXPONENT])
     def test_check_relation(self, svc, term):
         result = svc.check_relation(term, "m")
-        assert isinstance(result, RelationInputLimitExceeded)
+        assert isinstance(result, RelationLimitExceeded)
         assert "limit" in result.reason
 
     @pytest.mark.parametrize("term", [TOO_LONG, TOO_LARGE_EXPONENT])
     def test_check_commensurable(self, svc, term):
         result = svc.check_commensurable("m", term)
-        assert isinstance(result, RelationInputLimitExceeded)
+        assert isinstance(result, RelationLimitExceeded)
         assert "limit" in result.reason
 
 

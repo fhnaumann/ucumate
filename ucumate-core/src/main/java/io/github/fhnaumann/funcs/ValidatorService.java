@@ -96,20 +96,20 @@ public interface ValidatorService extends UcumVersioning {
 
     /**
      * Thrown by {@link QuickParse#parseOrError(String)} if the input exceeds the configured
-     * {@link io.github.fhnaumann.configuration.InputLimits}.
+     * {@link io.github.fhnaumann.configuration.Limits}.
      */
-    public class InputLimitExceededException extends ParserException {
-        public InputLimitExceededException(String message) {
+    public class LimitExceededException extends ParserException {
+        public LimitExceededException(String message) {
             super(message);
         }
     }
 
     /**
      * The input was rejected without processing it because it exceeds the configured
-     * {@link io.github.fhnaumann.configuration.InputLimits}.
+     * {@link io.github.fhnaumann.configuration.Limits}.
      * @param reason Which limit was exceeded.
      */
-    public record InputLimitExceeded(String reason) implements
+    public record LimitExceeded(String reason) implements
             CanonicalizerService.FailedCanonicalization,
             Converter.FailedConversion, RelationChecker.FailedRelationCheck,
             RelationChecker.FailedCommensurableCheck

@@ -2,7 +2,7 @@ package io.github.fhnaumann;
 
 import io.github.fhnaumann.configuration.Configuration;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
-import io.github.fhnaumann.configuration.InputLimits;
+import io.github.fhnaumann.configuration.Limits;
 import io.github.fhnaumann.funcs.CanonicalizerService;
 import io.github.fhnaumann.funcs.ConverterService;
 import io.github.fhnaumann.funcs.UCUMService;
@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
  *
  * @author Felix Naumann
  */
-public class TestInputLimits {
+public class TestLimits {
 
     private static final Duration FAST = Duration.ofSeconds(2);
 
@@ -50,14 +50,14 @@ public class TestInputLimits {
     @MethodSource("provide_expensive_conversions")
     public void expensive_conversion_is_rejected(String value, String from, String to) {
         ConverterService.ConversionResult result = assertTimeoutPreemptively(FAST, () -> service.convert(value, from, to));
-        assertThat(result).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(result).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
     @ParameterizedTest
     @MethodSource("provide_expensive_conversions")
     public void expensive_canonicalization_is_rejected(String value, String from, String to) {
         CanonicalizerService.CanonicalizationResult result = assertTimeoutPreemptively(FAST, () -> service.canonicalize(value, from));
-        assertThat(result).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(result).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
     private static Stream<Arguments> provide_expensive_conversions() {
@@ -77,8 +77,8 @@ public class TestInputLimits {
     @ValueSource(strings = {"10*999999.g", "[pi]99999.g", "m301", "m150.s-151", "m2147483647"})
     public void validation_agrees_with_conversion(String unit) {
         assertThat(service.validate(unit)).isInstanceOf(ValidatorService.Failure.class);
-        assertThat(service.convert(unit, unit)).isInstanceOf(ValidatorService.InputLimitExceeded.class);
-        assertThat(service.checkCommensurable(unit, unit)).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(service.convert(unit, unit)).isInstanceOf(ValidatorService.LimitExceeded.class);
+        assertThat(service.checkCommensurable(unit, unit)).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
     @ParameterizedTest
@@ -97,17 +97,17 @@ public class TestInputLimits {
     @Test
     public void value_digit_limit_is_inclusive() {
         assertThat(service.convert(new PreciseDecimal("1e999"), "g", "g")).isInstanceOf(ConverterService.Success.class);
-        assertThat(service.convert(new PreciseDecimal("1e1000"), "g", "g")).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(service.convert(new PreciseDecimal("1e1000"), "g", "g")).isInstanceOf(ValidatorService.LimitExceeded.class);
         assertThat(service.convert(new PreciseDecimal("1e-1000"), "g", "g")).isInstanceOf(ConverterService.Success.class);
-        assertThat(service.convert(new PreciseDecimal("1e-1001"), "g", "g")).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(service.convert(new PreciseDecimal("1e-1001"), "g", "g")).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
     @Test
     public void already_parsed_terms_are_checked() {
-        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), InputLimits.unlimited());
+        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), Limits.unlimited());
         UCUMExpression.Term term = unlimited.parseOrError("[pi]99999");
-        assertThat(service.canonicalize(term)).isInstanceOf(ValidatorService.InputLimitExceeded.class);
-        assertThat(service.checkRelation(term, term)).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(service.canonicalize(term)).isInstanceOf(ValidatorService.LimitExceeded.class);
+        assertThat(service.checkRelation(term, term)).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
     @Test
@@ -116,12 +116,12 @@ public class TestInputLimits {
         for(int i = 0; i < 100_000; i++) {
             term = new UCUMExpression.MixedParenTerm(term);
         }
-        assertThat(service.canonicalize(term)).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(service.canonicalize(term)).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
     @Test
     public void limits_can_be_disabled_per_instance() {
-        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), InputLimits.unlimited());
+        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), Limits.unlimited());
         assertThat(unlimited.validateToBool("[pi]301")).isTrue();
         assertThat(unlimited.canonicalize("[pi]301")).isInstanceOf(CanonicalizerService.Success.class);
         assertThat(unlimited.convert("1e1000", "g", "g")).isInstanceOf(ConverterService.Success.class);
@@ -129,27 +129,27 @@ public class TestInputLimits {
 
     @Test
     public void limits_can_be_disabled_globally() {
-        ConfigurationRegistry.initialize(Configuration.builder().inputLimits(InputLimits.unlimited()).build());
+        ConfigurationRegistry.initialize(Configuration.builder().limits(Limits.unlimited()).build());
         UCUMService globallyUnlimited = new UCUMService();
         assertThat(globallyUnlimited.canonicalize("[pi]301")).isInstanceOf(CanonicalizerService.Success.class);
     }
 
     @Test
     public void instance_limits_override_global_limits() {
-        ConfigurationRegistry.initialize(Configuration.builder().inputLimits(InputLimits.unlimited()).build());
-        UCUMService strict = new UCUMService(UcumVersion.getLatest(), new InputLimits(true, 20, 5, 10));
+        ConfigurationRegistry.initialize(Configuration.builder().limits(Limits.unlimited()).build());
+        UCUMService strict = new UCUMService(UcumVersion.getLatest(), new Limits(true, 20, 5, 10));
         assertThat(strict.canonicalize("m5")).isInstanceOf(CanonicalizerService.Success.class);
-        assertThat(strict.canonicalize("m6")).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(strict.canonicalize("m6")).isInstanceOf(ValidatorService.LimitExceeded.class);
         assertThat(strict.canonicalize("m{" + "x".repeat(50) + "}.s")).isInstanceOf(CanonicalizerService.Success.class);
         assertThat(strict.validateToBool("m" + ".m".repeat(10))).isFalse();
-        assertThat(strict.convert("12345678901", "m", "m")).isInstanceOf(ValidatorService.InputLimitExceeded.class);
+        assertThat(strict.convert("12345678901", "m", "m")).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"m99999999999", "99999999999", "10*99999999999", "m-99999999999"})
     public void numbers_overflowing_int_are_invalid_instead_of_throwing(String unit) {
         assertThat(service.validate(unit)).isInstanceOf(ValidatorService.Failure.class);
-        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), InputLimits.unlimited());
+        UCUMService unlimited = new UCUMService(UcumVersion.getLatest(), Limits.unlimited());
         assertThat(unlimited.validate(unit)).isInstanceOf(ValidatorService.Failure.class);
         assertThat(unlimited.convert(unit, "m")).isInstanceOf(ValidatorService.ParserError.class);
     }

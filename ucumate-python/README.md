@@ -68,10 +68,10 @@ sealed interface hierarchy in the Java library. Check with `isinstance`:
 | Operation | Success | Failure variants |
 |---|---|---|
 | `validate` | `ValidationSuccess` | `ValidationFailure` (`.messages`) |
-| `canonicalize` | `CanonicalizationSuccess` (`.canonical_term`, `.magnitude`) | `CanonicalizationFailedParserError`, `CanonicalizationFailedArbitraryUnit` (`.arbitrary_unit`), `CanonicalizationFailedPHWithMass`, `CanonicalizationFailedInputLimitExceeded` (`.reason`) |
-| `convert` | `ConversionSuccess` (`.conversion_factor`) | `ConversionFailedParserError`, `ConversionFailedBaseDimensionMismatch`, `ConversionFailedCanonicalization`, `ConversionFailedInputLimitExceeded` (`.reason`) |
-| `check_relation` | `RelationIsEqual`, `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationFailure`, `RelationParserError`, `RelationInputLimitExceeded` (`.reason`) |
-| `check_commensurable` | `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationParserError`, `RelationInputLimitExceeded` (`.reason`) |
+| `canonicalize` | `CanonicalizationSuccess` (`.canonical_term`, `.magnitude`) | `CanonicalizationFailedParserError`, `CanonicalizationFailedArbitraryUnit` (`.arbitrary_unit`), `CanonicalizationFailedPHWithMass`, `CanonicalizationFailedLimitExceeded` (`.reason`) |
+| `convert` | `ConversionSuccess` (`.conversion_factor`) | `ConversionFailedParserError`, `ConversionFailedBaseDimensionMismatch`, `ConversionFailedCanonicalization`, `ConversionFailedLimitExceeded` (`.reason`) |
+| `check_relation` | `RelationIsEqual`, `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationFailure`, `RelationParserError`, `RelationLimitExceeded` (`.reason`) |
+| `check_commensurable` | `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationParserError`, `RelationLimitExceeded` (`.reason`) |
 
 Numeric values (`magnitude`, `conversion_factor`) are returned as **strings**. They
 come from ucumate's arbitrary-precision `PreciseDecimal`, and converting to `float`
@@ -81,7 +81,7 @@ arithmetic.
 Inputs that exceed ucumate's input limits (unit length 1000, total exponent 300,
 1000 digits in a numeric value, by default) are rejected before any work is done:
 `validate` returns a `ValidationFailure` and the other operations return their
-`*InputLimitExceeded` result, with `.reason` naming the limit.
+`*LimitExceeded` result, with `.reason` naming the limit.
 
 ### Known issue
 

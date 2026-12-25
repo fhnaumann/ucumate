@@ -49,7 +49,7 @@ class CanonicalizationFailedPHWithMass:
 
 
 @dataclass(frozen=True)
-class CanonicalizationFailedInputLimitExceeded:
+class CanonicalizationFailedLimitExceeded:
     """canonicalize() failed — the input exceeds the configured input limits."""
     reason: str  # which limit was exceeded
 
@@ -59,7 +59,7 @@ CanonicalizationResult = (
     | CanonicalizationFailedArbitraryUnit
     | CanonicalizationFailedParserError
     | CanonicalizationFailedPHWithMass
-    | CanonicalizationFailedInputLimitExceeded
+    | CanonicalizationFailedLimitExceeded
 )
 
 
@@ -89,7 +89,7 @@ class ConversionFailedParserError:
 
 
 @dataclass(frozen=True)
-class ConversionFailedInputLimitExceeded:
+class ConversionFailedLimitExceeded:
     """convert() failed — an input exceeds the configured input limits."""
     reason: str  # which limit was exceeded
 
@@ -99,7 +99,7 @@ ConversionResult = (
     | ConversionFailedBaseDimensionMismatch
     | ConversionFailedCanonicalization
     | ConversionFailedParserError
-    | ConversionFailedInputLimitExceeded
+    | ConversionFailedLimitExceeded
 )
 
 
@@ -135,7 +135,7 @@ class RelationParserError:
 
 
 @dataclass(frozen=True)
-class RelationInputLimitExceeded:
+class RelationLimitExceeded:
     """Relation check failed — an input exceeds the configured input limits."""
     reason: str  # which limit was exceeded
 
@@ -146,14 +146,14 @@ RelationResult = (
     | RelationNotCommensurable
     | RelationFailure
     | RelationParserError
-    | RelationInputLimitExceeded
+    | RelationLimitExceeded
 )
 
 CommensurableResult = (
     RelationIsCommensurable
     | RelationNotCommensurable
     | RelationParserError
-    | RelationInputLimitExceeded
+    | RelationLimitExceeded
 )
 
 

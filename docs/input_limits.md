@@ -27,7 +27,7 @@ smaller stack, lower `maxUnitLength` as well.
 !!!
 
 If an input exceeds a limit, `validate` returns a `Failure` (and `validateToBool` returns `false`). `canonicalize`,
-`convert`, `checkRelation` and `checkCommensurable` return an `InputLimitExceeded` containing the reason.
+`convert`, `checkRelation` and `checkCommensurable` return an `LimitExceeded` containing the reason.
 
 ### Property File
 
@@ -43,7 +43,7 @@ ucumate.limits.maxValueDigits=1000
 
 ```java
 Configuration configuration = Configuration.builder()
-        .inputLimits(new InputLimits(true, 1000, 300, 1000))
+        .limits(new Limits(true, 1000, 300, 1000))
         .build();
 ConfigurationRegistry.initialize(configuration);
 ```
@@ -54,7 +54,7 @@ You can also set the limits for a single `UCUMService`. This overrides the globa
 
 ```java
 UCUMService service = new UCUMService(); // uses the global configuration
-UCUMService unlimitedService = new UCUMService(UcumVersion.V2_2, InputLimits.unlimited());
+UCUMService unlimitedService = new UCUMService(UcumVersion.V2_2, Limits.unlimited());
 ```
 
-To turn the limits off completely, set `ucumate.limits.enable=false` or use `InputLimits.unlimited()`.
+To turn the limits off completely, set `ucumate.limits.enable=false` or use `Limits.unlimited()`.
