@@ -210,4 +210,19 @@ public abstract class DBPersistenceIntegrationTestBase {
                 .containsKey(canonKey("cm", UcumVersion.V2_3))
                 .doesNotContainKey(CanonKey.of(torr, UcumVersion.V2_3));
     }
+
+    @Test
+    public void canonicalization_is_case_sensitive() {
+        assertThat(convert(UcumVersion.V2_3, "1", "mg/l", "Mg/l")).isEqualTo(new PreciseDecimal("0.000000001"));
+        assertThat(convert(UcumVersion.V2_3, "1", "Mg/l", "g/l")).isEqualTo(new PreciseDecimal("1000000"));
+        assertThat(convert(UcumVersion.V2_3, "5", "mg/l", "g/l")).isEqualTo(new PreciseDecimal("0.005"));
+    }
+
+    @Test
+    public void validation_is_case_sensitive() {
+        assertFalse(validatorService.validateToBool("HPA"));
+        assertTrue(validatorService.validateToBool("hPa"));
+        assertTrue(validatorService.validateToBool("min"));
+        assertFalse(validatorService.validateToBool("MIN"));
+    }
 }
