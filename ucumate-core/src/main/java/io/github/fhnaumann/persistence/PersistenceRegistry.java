@@ -3,7 +3,6 @@ package io.github.fhnaumann.persistence;
 import io.github.fhnaumann.builders.SoloTermBuilder;
 import io.github.fhnaumann.configuration.*;
 import io.github.fhnaumann.funcs.Canonicalizer;
-import io.github.fhnaumann.funcs.UCUMService;
 import io.github.fhnaumann.funcs.Validator;
 import io.github.fhnaumann.funcs.ValidatorService;
 import io.github.fhnaumann.funcs.printer.Printer;
@@ -133,9 +132,10 @@ public class PersistenceRegistry implements PersistenceProvider {
     }
 
     private static void copyRegistryIntoNewProvider(PersistenceProvider provider) {
+        // don't create a UCUMService here, that would change the global UCUM version
+        Printer printer = new Printer();
         Arrays.stream(UcumVersion.values())
                         .forEach(ucumVersion -> {
-                            UCUMService service = new UCUMService(ucumVersion);
                             VersionSpecificUCUMRegistry registry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(ucumVersion);
                             registry.getUCUMUnits().forEach(unit -> {
                                 UCUMExpression.SingleUnitTerm singleUnitTerm;
@@ -146,7 +146,7 @@ public class PersistenceRegistry implements PersistenceProvider {
                                 }
                                 // always "simple success" because expressions in the registry are single terms (and always valid)
                                 ValidatorService.ValidationResult valResult = new ValidatorService.SimpleSuccess(singleUnitTerm);
-                                provider.saveValidated(ValKey.of(service.print(singleUnitTerm, Printer.PrintType.UCUM_SYNTAX), ucumVersion), valResult);
+                                provider.saveValidated(ValKey.of(printer.print(singleUnitTerm, Printer.PrintType.UCUM_SYNTAX), ucumVersion), valResult);
                             });
                         });
     }
