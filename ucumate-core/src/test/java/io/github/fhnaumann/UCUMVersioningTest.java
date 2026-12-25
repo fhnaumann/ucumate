@@ -9,6 +9,8 @@ import io.github.fhnaumann.funcs.UCUMService;
 import io.github.fhnaumann.funcs.Validator;
 import io.github.fhnaumann.funcs.printer.Printer;
 import io.github.fhnaumann.model.UcumVersion;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -18,6 +20,18 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
  * @author Felix Naumann
  */
 public class UCUMVersioningTest {
+
+    private Configuration previousConfiguration;
+
+    @BeforeEach
+    public void setup() {
+        previousConfiguration = ConfigurationRegistry.get();
+    }
+
+    @AfterEach
+    public void cleanup() {
+        ConfigurationRegistry.initialize(previousConfiguration);
+    }
 
     @Test
     public void test_creating_a_service_does_not_change_the_configured_version() {
