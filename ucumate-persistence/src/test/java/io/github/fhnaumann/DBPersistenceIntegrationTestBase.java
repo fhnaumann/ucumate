@@ -1,5 +1,6 @@
 package io.github.fhnaumann;
 
+import io.github.fhnaumann.configuration.CacheConfiguration;
 import io.github.fhnaumann.configuration.CanonKey;
 import io.github.fhnaumann.configuration.Configuration;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
@@ -29,6 +30,8 @@ import static org.junit.jupiter.api.Assertions.*;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 public abstract class DBPersistenceIntegrationTestBase {
 
+    private static final CacheConfiguration ENABLED_CACHE = new CacheConfiguration(true, 10000, 10000, false, false, false, "");
+
     protected abstract void registerPersistenceProvider();
     protected abstract void clearDatabaseState();
 
@@ -56,8 +59,33 @@ public abstract class DBPersistenceIntegrationTestBase {
     @AfterEach
     public void cleanup() {
         PersistenceRegistry.getInstance().close();
+        PersistenceRegistry.disableInMemoryCache(true);
     }
 
+    /**
+     * Simulates a restart with the in-memory cache enabled: All rows of the database are loaded into an empty cache.
+     */
+    protected void restartWithCache() {
+        restartWithCache(this::registerPersistenceProvider);
+    }
+
+    protected static void restartWithCache(Runnable registration) {
+        PersistenceRegistry.getInstance().close();
+        ConnectionPoolFactory.shutdownAll();
+        PersistenceRegistry.initCache(ENABLED_CACHE);
+        registration.run();
+    }
+
+    private static PreciseDecimal convert(UcumVersion version, String factor, String from, String to) {
+        ConverterService converter = new Converter(version, new Printer(), new Validator(version));
+        ConverterService.ConversionResult result = converter.convert(factor, from, to);
+        assertThat(result).isInstanceOf(ConverterService.Success.class);
+        return ((ConverterService.Success) result).conversionFactor();
+    }
+
+    private static CanonKey canonKey(String unit, UcumVersion version) {
+        return CanonKey.of(Validator.parseByPassChecks(unit, version), version);
+    }
 
     @Test
     public void can_persist_canonicalization() {
@@ -125,5 +153,76 @@ public abstract class DBPersistenceIntegrationTestBase {
                 Arguments.of("[ft_i]", true),
                 Arguments.of("invalid", false)
         );
+    }
+
+    @Test
+    public void stored_rows_are_loaded_with_their_own_version() {
+        assertThat(convert(UcumVersion.V2_2, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("0.0001"));
+        assertThat(convert(UcumVersion.V2_2, "1", "Torr", "Pa")).isEqualTo(new PreciseDecimal("133.322"));
+
+        restartWithCache();
+
+        assertThat(PersistenceRegistry.getInstance().getAllCanonical())
+                .containsKeys(canonKey("ph", UcumVersion.V2_2), canonKey("Torr", UcumVersion.V2_2))
+                .doesNotContainKey(canonKey("ph", UcumVersion.V2_3));
+        assertThat(convert(UcumVersion.V2_3, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("10000"));
+        assertThat(convert(UcumVersion.V2_2, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("0.0001"));
+        assertThat(convert(UcumVersion.V2_2, "1", "Torr", "Pa")).isEqualTo(new PreciseDecimal("133.322"));
+    }
+
+    @ParameterizedTest
+    @MethodSource("provideStorageKeyMarkers")
+    public void input_containing_storage_key_markers_is_loaded(String input, boolean valid) {
+        validatorService.validate(input);
+
+        restartWithCache();
+
+        assertThat(PersistenceRegistry.getInstance().getAllValidated()).containsKey(ValKey.of(input, UcumVersion.getLatest()));
+        assertThat(validatorService.validateToBool(input)).isEqualTo(valid);
+    }
+
+    private static Stream<Arguments> provideStorageKeyMarkers() {
+        return Stream.of(
+                Arguments.of("::cfg=", false),
+                Arguments.of("::ver=", false),
+                Arguments.of("m::cfg=7::ver=2.3", false),
+                Arguments.of("{::cfg=}", true),
+                Arguments.of("m{::ver=2.1}", true)
+        );
+    }
+
+    @Test
+    public void unreadable_rows_are_skipped_when_loading() {
+        validatorService.validate("cm");
+        canonicalizerService.canonicalize("cm");
+        // Torr doesn't exist in 2.3, so neither of these rows can be parsed again
+        UCUMExpression.Term torr = Validator.parseByPassChecks("Torr", UcumVersion.V2_2);
+        Canonicalizer.CanonicalStepResult anyResult = PersistenceRegistry.getInstance().getCanonical(canonKey("cm", UcumVersion.V2_3));
+        PersistenceRegistry.getInstance().saveValidated(ValKey.of("Torr", UcumVersion.V2_3), new ValidatorService.ComplexSuccess(torr));
+        PersistenceRegistry.getInstance().saveCanonical(CanonKey.of(torr, UcumVersion.V2_3), anyResult);
+
+        assertDoesNotThrow(() -> restartWithCache());
+
+        assertThat(PersistenceRegistry.getInstance().getAllValidated())
+                .containsKey(ValKey.of("cm", UcumVersion.V2_3))
+                .doesNotContainKey(ValKey.of("Torr", UcumVersion.V2_3));
+        assertThat(PersistenceRegistry.getInstance().getAllCanonical())
+                .containsKey(canonKey("cm", UcumVersion.V2_3))
+                .doesNotContainKey(CanonKey.of(torr, UcumVersion.V2_3));
+    }
+
+    @Test
+    public void canonicalization_is_case_sensitive() {
+        assertThat(convert(UcumVersion.V2_3, "1", "mg/l", "Mg/l")).isEqualTo(new PreciseDecimal("0.000000001"));
+        assertThat(convert(UcumVersion.V2_3, "1", "Mg/l", "g/l")).isEqualTo(new PreciseDecimal("1000000"));
+        assertThat(convert(UcumVersion.V2_3, "5", "mg/l", "g/l")).isEqualTo(new PreciseDecimal("0.005"));
+    }
+
+    @Test
+    public void validation_is_case_sensitive() {
+        assertFalse(validatorService.validateToBool("HPA"));
+        assertTrue(validatorService.validateToBool("hPa"));
+        assertTrue(validatorService.validateToBool("min"));
+        assertFalse(validatorService.validateToBool("MIN"));
     }
 }

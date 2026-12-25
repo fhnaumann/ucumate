@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS ucumate_canonical (
+CREATE TABLE IF NOT EXISTS ${table} (
     unit_key TEXT PRIMARY KEY,
     magnitude TEXT NOT NULL,
     cfPrefix TEXT NOT NULL,

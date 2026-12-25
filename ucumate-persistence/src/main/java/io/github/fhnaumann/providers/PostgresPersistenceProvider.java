@@ -15,12 +15,12 @@ public class PostgresPersistenceProvider extends JDBCPersistenceProvider {
 
     @Override
     public void createCanonicalTable() {
-        executeSQLFile("postgres/canonical_table.sql");
+        executeSQLFile("postgres/canonical_table.sql", canonicalTableName);
     }
 
     @Override
     public void createValidateTable() {
-        executeSQLFile("postgres/validate_table.sql");
+        executeSQLFile("postgres/validate_table.sql", validateTableName);
     }
 
     @Override

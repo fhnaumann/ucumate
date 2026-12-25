@@ -26,12 +26,12 @@ public class SQLitePersistenceProvider extends JDBCPersistenceProvider {
 
     @Override
     public void createCanonicalTable() {
-        executeSQLFile("sqlite/canonical_table.sql");
+        executeSQLFile("sqlite/canonical_table.sql", canonicalTableName);
     }
 
     @Override
     public void createValidateTable() {
-        executeSQLFile("sqlite/validate_table.sql");
+        executeSQLFile("sqlite/validate_table.sql", validateTableName);
     }
 
     @Override

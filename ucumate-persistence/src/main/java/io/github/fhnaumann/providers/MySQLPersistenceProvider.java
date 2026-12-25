@@ -15,12 +15,12 @@ public class MySQLPersistenceProvider extends JDBCPersistenceProvider {
 
     @Override
     public void createCanonicalTable() {
-        executeSQLFile("mysql/canonical_table.sql");
+        executeSQLFile("mysql/canonical_table.sql", canonicalTableName);
     }
 
     @Override
     public void createValidateTable() {
-        executeSQLFile("mysql/validate_table.sql");
+        executeSQLFile("mysql/validate_table.sql", validateTableName);
     }
 
     @Override

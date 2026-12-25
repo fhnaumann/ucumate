@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS ucumate_validate (
+CREATE TABLE IF NOT EXISTS ${table} (
     unit_key TEXT PRIMARY KEY,
     valid BOOLEAN NOT NULL
 );

@@ -10,7 +10,6 @@ import io.github.fhnaumann.funcs.ValidatorService;
 import io.github.fhnaumann.funcs.printer.UCUMSyntaxPrinter;
 import io.github.fhnaumann.model.UCUMDefinition;
 import io.github.fhnaumann.model.UCUMExpression;
-import io.github.fhnaumann.model.UcumVersion;
 import io.github.fhnaumann.persistence.PersistenceProvider;
 import io.github.fhnaumann.util.PreciseDecimal;
 import org.slf4j.Logger;
@@ -50,10 +49,14 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public abstract String getCanonicalUpsertQuery();
     public abstract String getValidateUpsertQuery();
 
-    protected void executeSQLFile(String path) {
+    /**
+     * @param path The SQL file on the classpath.
+     * @param tableName Replaces every <code>${table}</code> in the SQL file.
+     */
+    protected void executeSQLFile(String path, String tableName) {
         try (InputStream input = getClass().getClassLoader().getResourceAsStream(path)) {
             if (input == null) throw new IllegalStateException("Missing SQL file: " + path);
-            String sql = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            String sql = new String(input.readAllBytes(), StandardCharsets.UTF_8).replace("${table}", tableName);
             try (Statement stmt = connection.createStatement()) {
                 stmt.execute(sql);
             }
@@ -163,26 +166,30 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public Map<ValKey, Validator.ValidationResult> getAllValidated() {
         Map<ValKey, Validator.ValidationResult> resultMap = new HashMap<>();
 
-        String sql = "SELECT unit_key, valid FROM ucumate_validate";
+        String sql = "SELECT unit_key, valid FROM " + validateTableName;
 
         try (PreparedStatement stmt = connection.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
 
             while (rs.next()) {
                 String key = rs.getString("unit_key");
-                ValKey valKey = ValKey.fromStorageKey(key);
-                boolean valid = rs.getBoolean("valid");
+                try {
+                    ValKey valKey = ValKey.fromStorageKey(key);
+                    boolean valid = rs.getBoolean("valid");
 
-                Validator.ValidationResult result;
-                if (valid) {
-                    UCUMExpression.Term parsed = Validator.parseByPassChecks(valKey.expression(), valKey.version());
-                    result = new ValidatorService.ComplexSuccess(parsed);
-                } else {
-                    result = new Validator.Failure();
+                    Validator.ValidationResult result;
+                    if (valid) {
+                        UCUMExpression.Term parsed = Validator.parseByPassChecks(valKey.expression(), valKey.version());
+                        result = new ValidatorService.ComplexSuccess(parsed);
+                    } else {
+                        result = new Validator.Failure();
+                    }
+                    resultMap.put(valKey, result);
+
+                    logger.debug("Loaded {} from data source into cache", key);
+                } catch (RuntimeException e) {
+                    logger.warn("Skipping row with key={} because it can't be read: {}", key, e.toString());
                 }
-                resultMap.put(ValKey.fromStorageKey(key), result);
-
-                logger.debug("Loaded {} from data source into cache", key);
             }
 
         } catch (SQLException e) {
@@ -196,20 +203,20 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public Map<CanonKey, Canonicalizer.CanonicalStepResult> getAllCanonical() {
         Map<CanonKey, Canonicalizer.CanonicalStepResult> resultMap = new HashMap<>();
 
-        String sql = "SELECT * FROM ucumate_canonical";
+        String sql = "SELECT * FROM " + canonicalTableName;
 
         try (PreparedStatement stmt = connection.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
 
-            for(UcumVersion ucumVersion : UcumVersion.values()) {
-                while (rs.next()) {
-                    String unitKey = rs.getString("unit_key");
-                    CanonKey canonKey = CanonKey.fromStorageKey(unitKey, ucumVersion);
+            while (rs.next()) {
+                String unitKey = rs.getString("unit_key");
+                try {
+                    CanonKey canonKey = CanonKey.fromStorageKey(unitKey);
                     String magnitudeStr = rs.getString("magnitude");
                     String cfPrefixStr = rs.getString("cfPrefix");
                     String termStr = rs.getString("term");
                     boolean special = rs.getBoolean("special");
-                    UCUMExpression.Term term = Validator.parseCanonical(termStr, ucumVersion);
+                    UCUMExpression.Term term = Validator.parseCanonical(termStr, canonKey.version());
                     PreciseDecimal magnitude = new PreciseDecimal(magnitudeStr);
                     PreciseDecimal cfPrefix = new PreciseDecimal(cfPrefixStr);
 
@@ -232,6 +239,8 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
                     logger.debug("Loaded {} from data source into cache.", unitKey);
 
                     resultMap.put(canonKey, step);
+                } catch (RuntimeException e) {
+                    logger.warn("Skipping row with key={} because it can't be read: {}", unitKey, e.toString());
                 }
             }
 

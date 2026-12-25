@@ -45,7 +45,7 @@ If you want to use a different database option, leave the SQLite provider disabl
 ```java
 // Make sure you added the ucumate-persistence dependency and the PostgreSQL driver
 Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
-// null uses the default table names
+// null uses the default table names, the tables are created if they do not exist
 PersistenceRegistry.register("postgres", new PostgresPersistenceProvider(connection, null, null));
 // now any reads or writes will happen to the postgres db
 ```

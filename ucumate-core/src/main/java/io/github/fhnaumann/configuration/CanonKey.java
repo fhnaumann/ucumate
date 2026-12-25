@@ -17,9 +17,9 @@ public record CanonKey(UCUMExpression expression, FeatureFlags flags, UcumVersio
         return FeatureFlags.toStorageKey(printerService.print(expression, Printer.PrintType.UCUM_SYNTAX), flags, version);
     }
 
-    public static CanonKey fromStorageKey(String storageKey, UcumVersion ucumVersion) {
+    public static CanonKey fromStorageKey(String storageKey) {
         ValKey valKey = FeatureFlags.fromStorageKey(storageKey);
-        return new CanonKey(Validator.parseByPassChecks(valKey.expression(), ucumVersion), valKey.flags(), ucumVersion);
+        return new CanonKey(Validator.parseByPassChecks(valKey.expression(), valKey.version()), valKey.flags(), valKey.version());
     }
 
     public static CanonKey of(UCUMExpression expression, UcumVersion ucumVersion) {
