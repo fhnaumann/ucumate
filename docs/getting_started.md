@@ -7,7 +7,7 @@ order: 99
 
 ```xml
 <dependency>
-    <groupId>com.github.fhnaumann.ucumate</groupId>
+    <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-core</artifactId>
     <version>2.1.1</version>
 </dependency>
@@ -15,11 +15,10 @@ order: 99
 
 ## Core Functionality
 
-Use the `UCUMService` class to access the core functionality. This includes lookup, printing, validation, canonicalization and conversion.
+Use the `UCUMService` class to access the core functionality. This includes printing, validation, canonicalization and conversion.
 
 ```java
-UCUMService ucumService = new UCUMService(); // default version is 2.2, but you can also specify a different version
-LookupResult lookupResult = ucumService.lookup("m");
+UCUMService ucumService = new UCUMService(); // default version is 2.3, but you can also specify a different version
 String print = ucumService.print("cm");
 ValidationResult valResult = ucumService.validate("cm");
 CanonicalizationResult canonResult = ucumService.canonicalize("[in_i]");

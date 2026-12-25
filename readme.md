@@ -9,7 +9,7 @@ An [online demo](https://virtuous-respect-production.up.railway.app/) is also av
 
 ```xml
 <dependency>
-    <groupId>com.github.fhnaumann.ucumate</groupId>
+    <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-core</artifactId>
     <version>2.1.1</version>
 </dependency>
@@ -17,7 +17,6 @@ An [online demo](https://virtuous-respect-production.up.railway.app/) is also av
 
 ```java
 UCUMService ucumService = new UCUMService(); // default version is 2.3, but you can also specify a different version
-LookupResult lookupResult = ucumService.lookup("m");
 String print = ucumService.print("cm");
 ValidationResult valResult = ucumService.validate("cm");
 CanonicalizationResult canonResult = ucumService.canonicalize("[in_i]");
