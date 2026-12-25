@@ -82,6 +82,8 @@ public interface ConverterService extends UcumVersioning, QuickParse {
      * @param from The term that is converted from.
      * @param to The term that is converted to.
      * @return A ConversionResult either containing the resulting conversion factor or an error with more details.
+     * @throws IllegalArgumentException If a term contains a unit that is defined differently in the UCUM version of this service,
+     *                                  i.e. because it was parsed by a service with another version. Use strings to mix versions.
      *
      * @see Converter.ConversionResult
      * @see UCUMService#convert(String, String)
@@ -102,6 +104,8 @@ public interface ConverterService extends UcumVersioning, QuickParse {
      * @param from The term that is converted from.
      * @param to The term that is converted to.
      * @return A ConversionResult either containing the resulting conversion factor or an error with more details.
+     * @throws IllegalArgumentException If a term contains a unit that is defined differently in the UCUM version of this service,
+     *                                  i.e. because it was parsed by a service with another version. Use strings to mix versions.
      *
      * @see Converter.ConversionResult
      * @see UCUMService#convert(String, String)
@@ -149,6 +153,8 @@ public interface ConverterService extends UcumVersioning, QuickParse {
      * @param to The term that is converted to as a string. Will be validated first.
      * @param substanceMolMassCoeff The additional substance's molar mass coefficient. If not null (and globally enabled), then it will convert mole to a mass unit.
      * @return A ConversionResult either containing the resulting conversion factor or an error with more details.
+     * @throws IllegalArgumentException If a term contains a unit that is defined differently in the UCUM version of this service,
+     *                                  i.e. because it was parsed by a service with another version. Use strings to mix versions.
      */
     public ConverterService.ConversionResult convert(PreciseDecimal factor, UCUMExpression.Term from, UCUMExpression.Term to, PreciseDecimal substanceMolMassCoeff);
 

@@ -31,7 +31,7 @@ public class Canonicalizer implements CanonicalizerService {
     private final PrinterService printerService;
     private final ValidatorService validatorService;
 
-    private final VersionSpecificUCUMRegistry registry;
+    private VersionSpecificUCUMRegistry registry;
 
     public Canonicalizer(UcumVersion ucumVersion, PrinterService printerService, ValidatorService validatorService) {
         this.ucumVersion = ucumVersion;
@@ -57,6 +57,7 @@ public class Canonicalizer implements CanonicalizerService {
     @Override
     public void setUCUMVersion(UcumVersion ucumVersion) {
         this.ucumVersion = ucumVersion;
+        this.registry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(ucumVersion);
     }
 
     public record CanonicalStepResult(
@@ -353,9 +354,13 @@ public class Canonicalizer implements CanonicalizerService {
     }
 
     private CanonicalStepResult canonicalizeArbitraryUnit(ArbitraryUnit arbitraryUnit, CanonicalStepResult canonicalStep, PreciseDecimal substanceMolarMassCoeff) {
+        // terminal units don't need their definition, but this rejects units of another UCUM version
+        registry.getDefinedUnitSourceDefinition(arbitraryUnit, false);
         if(ArbitraryUnitUtil.isTerminal(arbitraryUnit)) {
             // Terminal arbitrary unit (i.e. [arb'U], [iU]): it has no definition in terms of other units, so it is kept as an opaque atom (like a base unit)
-            return new CanonicalStepResult(SoloTermBuilder.builder().withoutPrefix(arbitraryUnit).noExpNoAnnot().asTerm().build(), PreciseDecimal.ONE, PreciseDecimal.ONE, false, null);
+            // The names may differ between UCUM versions, always use the same instance so that equal units can be compared and cancelled
+            ArbitraryUnit atom = (ArbitraryUnit) registry.getDefinedUnit(arbitraryUnit.code()).orElseThrow();
+            return new CanonicalStepResult(SoloTermBuilder.builder().withoutPrefix(atom).noExpNoAnnot().asTerm().build(), PreciseDecimal.ONE, PreciseDecimal.ONE, false, null);
         }
         // Arbitrary unit that is defined in terms of another arbitrary unit (i.e. [IU] is defined as 1 [iU])
         return canonicalizeDerivedOrDimlessUnit(arbitraryUnit, canonicalStep, substanceMolarMassCoeff);

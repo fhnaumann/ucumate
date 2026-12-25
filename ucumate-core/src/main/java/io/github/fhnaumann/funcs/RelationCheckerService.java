@@ -16,6 +16,8 @@ public interface RelationCheckerService extends UcumVersioning, QuickParse {
      * @param term1 The first term in the relation.
      * @param term2 The second term in the relation.
      * @return A RelationResult containing information about the relation between the two terms.
+     * @throws IllegalArgumentException If a term contains a unit that is defined differently in the UCUM version of this service,
+     *                                  i.e. because it was parsed by a service with another version. Use strings to mix versions.
      *
      */
     public RelationCheckerService.RelationResult checkRelation(UCUMExpression.Term term1, UCUMExpression.Term term2);
@@ -45,6 +47,8 @@ public interface RelationCheckerService extends UcumVersioning, QuickParse {
      * @param term1 The first term in the relation.
      * @param term2 The second term in the relation.
      * @return A CommensurableResult containing information about the relation between the two terms.
+     * @throws IllegalArgumentException If a term contains a unit that is defined differently in the UCUM version of this service,
+     *                                  i.e. because it was parsed by a service with another version. Use strings to mix versions.
      *
      * @see RelationCheckerService.CommensurableResult
      */

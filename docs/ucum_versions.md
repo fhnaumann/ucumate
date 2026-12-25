@@ -22,6 +22,22 @@ UCUMService service2_2 = new UCUMService("2.2");
 UCUMService service2_3 = new UCUMService("2.3");
 ```
 
+## Using parsed terms with several versions
+
+A parsed term contains the unit definitions of the version it was parsed with. If a service gets a term with a unit that is
+defined differently in its own version, it throws an `IllegalArgumentException`. Pass strings to use the same input with
+several versions:
+
+```java
+UCUMService service2_2 = new UCUMService("2.2");
+UCUMService service2_3 = new UCUMService("2.3");
+
+UCUMExpression.Term from = service2_3.parseOrError("ph");
+UCUMExpression.Term to = service2_3.parseOrError("lx");
+
+service2_2.convert(service2_3.print(from), service2_3.print(to)); // instead of service2_2.convert(from, to)
+```
+
 ## Staying on UCUM 2.2
 
 Up to ucumate 2.0.0 the default version was `2.2`. UCUM 2.3 corrects several unit definitions, so some results differ
