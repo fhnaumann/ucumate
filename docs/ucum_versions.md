@@ -41,6 +41,18 @@ UCUMExpression.Term to = service2_3.parseOrError("lx");
 service2_2.convert(service2_3.print(from), service2_3.print(to)); // instead of service2_2.convert(from, to)
 ```
 
+Passing strings doesn't work for every unit:
+
+- **Units that only exist in some versions:** a string is invalid in versions that don't have the unit. For example, `Torr` is
+  only valid in 2.2 and `[Torr]` only in 2.3.
+- **Units with a changed definition:** the string is valid, but it stands for a different amount. For example, `1 ph` is
+  10⁻⁴ lx in 2.2 and 10⁴ lx in 2.3.
+
+!!!info Transferring Units between Versions
+Currently, `ucumate` can't transfer units from one UCUM version to another.
+Please [get in contact](https://github.com/fhnaumann/ucumate/issues/new) if you need this.
+!!!
+
 ## Staying on UCUM 2.2
 
 Up to ucumate 2.0.0 the default version was `2.2`. UCUM 2.3 corrects several unit definitions, so some results differ
