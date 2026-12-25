@@ -12,6 +12,10 @@ Add the dependency:
 
 This will automatically inject the `FeedbackValidator` into the `UCUMService`.
 
+To use your own validator instead, implement `ValidatorServiceFactory` and register it in
+`META-INF/services/io.github.fhnaumann.funcs.ValidatorServiceFactory`. It is called with the UCUM version of every
+`UCUMService` that is created. If there are several factories on the classpath, only the first one is used.
+
 The new validator tries to generate error messages with details on the invalid parts.
 Below is a table containing common errors that will be captured, analyzed, and explained in the error message.
 

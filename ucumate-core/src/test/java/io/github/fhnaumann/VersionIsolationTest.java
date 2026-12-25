@@ -3,11 +3,11 @@ package io.github.fhnaumann;
 import io.github.fhnaumann.configuration.Configuration;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
 import io.github.fhnaumann.funcs.Canonicalizer;
-import io.github.fhnaumann.funcs.CanonicalizerService;
 import io.github.fhnaumann.funcs.Converter;
 import io.github.fhnaumann.funcs.ConverterService;
 import io.github.fhnaumann.funcs.RelationChecker;
 import io.github.fhnaumann.funcs.RelationCheckerService;
+import io.github.fhnaumann.funcs.UCUMService;
 import io.github.fhnaumann.funcs.Validator;
 import io.github.fhnaumann.funcs.printer.Printer;
 import io.github.fhnaumann.model.UCUMDefinition;
@@ -22,6 +22,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -92,15 +96,33 @@ public class VersionIsolationTest {
         assertThat(checkRelation(UcumVersion.V2_3, "10000.ph", "lx")).isInstanceOf(RelationCheckerService.IsCommensurable.class);
     }
 
-    @Test
-    public void canonicalizer_uses_the_definitions_of_a_changed_version() {
-        Validator validator = new Validator(UcumVersion.V2_3);
-        Canonicalizer canonicalizer = new Canonicalizer(UcumVersion.V2_3, new Printer(), validator);
-        validator.setUCUMVersion(UcumVersion.V2_1);
-        canonicalizer.setUCUMVersion(UcumVersion.V2_1);
+    @ParameterizedTest(name = "created in the order {0}, {1}, {2}")
+    @CsvSource({
+            "V2_1, V2_2, V2_3",
+            "V2_1, V2_3, V2_2",
+            "V2_2, V2_1, V2_3",
+            "V2_2, V2_3, V2_1",
+            "V2_3, V2_1, V2_2",
+            "V2_3, V2_2, V2_1",
+    })
+    public void services_with_different_versions_do_not_influence_each_other(UcumVersion first, UcumVersion second, UcumVersion third) {
+        Map<UcumVersion, UCUMService> services = new EnumMap<>(UcumVersion.class);
+        for(UcumVersion version : List.of(first, second, third)) {
+            services.put(version, new UCUMService(version));
+        }
 
-        assertThat(canonicalizer.canonicalize("eq")).isInstanceOfSatisfying(CanonicalizerService.Success.class,
-                success -> assertThat(success.magnitude()).isEqualTo(new PreciseDecimal("602213670000000000000000")));
+        assertConversions(services.get(UcumVersion.V2_1), "0.0001", "602213670000000000000000", "0.000000000000000000160217733");
+        assertConversions(services.get(UcumVersion.V2_2), "0.0001", "602214076000000000000000", "0.0000000000000000001602176634");
+        assertConversions(services.get(UcumVersion.V2_3), "10000", "602214076000000000000000", "0.0000000000000000001602176634");
+    }
+
+    private static void assertConversions(UCUMService service, String phInLux, String eqInUnity, String eVInJoule) {
+        assertThat(service.convert("ph", "lx")).isEqualTo(new ConverterService.Success(new PreciseDecimal(phInLux)));
+        assertThat(service.convert("eq", "1")).isEqualTo(new ConverterService.Success(new PreciseDecimal(eqInUnity)));
+        assertThat(service.convert("eV", "J")).isEqualTo(new ConverterService.Success(new PreciseDecimal(eVInJoule)));
+        assertThat(service.validateToBool("[Torr]")).isEqualTo(service.getUCUMVersion() == UcumVersion.V2_3);
+        // the printer parses strings as well
+        assertThat(service.getPrinterService().parseOrError("ph")).isEqualTo(service.parseOrError("ph"));
     }
 
     @ParameterizedTest

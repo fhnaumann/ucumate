@@ -6,7 +6,7 @@ import java.util.Properties;
 
 public class Configuration {
 
-    private String ucumVersion;
+    private final String ucumVersion;
     private final Boolean enablePrefixOnNonMetricUnits;
     private final Boolean enableMolMassConversion;
     private final Boolean allowAnnotAfterParens;
@@ -69,10 +69,6 @@ public class Configuration {
 
     public Limits getLimits() {
         return limits;
-    }
-
-    public void setUcumVersion(String ucumVersion) {
-        this.ucumVersion = ucumVersion;
     }
 
     @Override

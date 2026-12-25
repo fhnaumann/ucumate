@@ -37,8 +37,6 @@ public class PersistenceRegistryTest {
     public void cleanup() {
         PersistenceRegistry.unregister(PROVIDER_NAME);
         PersistenceRegistry.unregister(OTHER_PROVIDER_NAME);
-        // the default services are shared, so they have to be reset as well
-        new UCUMService(UcumVersion.getLatest());
         ConfigurationRegistry.initialize(previousConfiguration);
     }
 

@@ -4,14 +4,9 @@ import io.github.fhnaumann.builders.CacheConfig;
 import io.github.fhnaumann.configuration.CacheConfiguration;
 import io.github.fhnaumann.configuration.Configuration;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
-import io.github.fhnaumann.funcs.Canonicalizer;
-import io.github.fhnaumann.funcs.Converter;
-import io.github.fhnaumann.funcs.RelationChecker;
-import io.github.fhnaumann.funcs.Validator;
-import io.github.fhnaumann.funcs.printer.Printer;
+import io.github.fhnaumann.funcs.UCUMService;
 import io.github.fhnaumann.model.UcumVersion;
 import io.github.fhnaumann.persistence.PersistenceRegistry;
-import io.github.fhnaumann.util.UCUMRegistry;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -34,7 +29,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * The results may only depend on the UCUM version of the services, but not on the configured version, the cache or other
+ * The results may only depend on the UCUM version of the service, but not on the configured version, the cache or other
  * threads. This doesn't check if the results are correct, so it needs no expected values for each version. New versions are
  * included automatically.
  *
@@ -73,7 +68,7 @@ public class VersionMatrixTest {
 
     @ParameterizedTest(name = "{0} with {1} configured, cache enabled: {2}")
     @MethodSource("combinations")
-    public void results_only_depend_on_the_version_of_the_services(UcumVersion version, UcumVersion configured, boolean enableCache) {
+    public void results_only_depend_on_the_version_of_the_service(UcumVersion version, UcumVersion configured, boolean enableCache) {
         configure(configured, enableCache);
 
         assertThat(findDifferences(version)).isEmpty();
@@ -115,21 +110,17 @@ public class VersionMatrixTest {
     }
 
     private static Map<String, Object> calculateResults(UcumVersion version) {
-        Printer printer = new Printer();
-        Validator validator = new Validator(version);
-        Canonicalizer canonicalizer = new Canonicalizer(version, printer, validator);
-        Converter converter = new Converter(version, printer, validator);
-        RelationChecker relationChecker = new RelationChecker(version, printer, validator);
+        UCUMService service = new UCUMService(version);
 
         Map<String, Object> results = new LinkedHashMap<>();
         // the test cases hardly contain any units that differ between the versions
-        UCUMRegistry.getInstance().getUCUMUnits(version).forEach(unit -> results.put("unit " + unit.code(), canonicalizer.canonicalize(unit.code())));
+        service.getUCUMRegistry().getUCUMUnits().forEach(unit -> results.put("unit " + unit.code(), service.canonicalize(unit.code())));
         testSuite.validate.forEach(testCase -> results.put(testCase.toString(), List.of(
-                validator.validateToBool(testCase.inputExpression()),
-                canonicalizer.canonicalize(testCase.inputExpression()))));
-        testSuite.commensurable.forEach(testCase -> results.put(testCase.toString(), relationChecker.checkCommensurable(testCase.expr1(), testCase.expr2())));
+                service.validateToBool(testCase.inputExpression()),
+                service.canonicalize(testCase.inputExpression()))));
+        testSuite.commensurable.forEach(testCase -> results.put(testCase.toString(), service.checkCommensurable(testCase.expr1(), testCase.expr2())));
         testSuite.convert.forEach(testCase -> results.put(testCase.toString(),
-                converter.convert(testCase.conversionFactor(), testCase.from(), testCase.to(), testCase.substanceMolarMassCoeff())));
+                service.convert(testCase.conversionFactor(), testCase.from(), testCase.to(), testCase.substanceMolarMassCoeff())));
         return results;
     }
 }

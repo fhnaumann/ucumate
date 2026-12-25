@@ -8,7 +8,7 @@ import java.util.Map;
 
 public class RelationChecker implements RelationCheckerService {
 
-    private UcumVersion ucumVersion;
+    private final UcumVersion ucumVersion;
     private final PrinterService printerService;
     private final ValidatorService validatorService;
 
@@ -78,10 +78,5 @@ public class RelationChecker implements RelationCheckerService {
     @Override
     public UcumVersion getUCUMVersion() {
         return ucumVersion;
-    }
-
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        this.ucumVersion = ucumVersion;
     }
 }

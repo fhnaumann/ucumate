@@ -21,10 +21,10 @@ public class Validator implements ValidatorService {
 
     private static final Logger log = LoggerFactory.getLogger(Validator.class);
 
-    private UcumVersion ucumVersion;
+    private final UcumVersion ucumVersion;
 
     public Validator() {
-        this(UcumVersion.fromVersionString(ConfigurationRegistry.get().getUCUMVersion()));
+        this(ConfigurationRegistry.get().getUCUMVersionAsEnum());
     }
 
     public Validator(UcumVersion ucumVersion) {
@@ -147,10 +147,5 @@ public class Validator implements ValidatorService {
     @Override
     public UcumVersion getUCUMVersion() {
         return ucumVersion;
-    }
-
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        this.ucumVersion = ucumVersion;
     }
 }

@@ -5,7 +5,6 @@ import io.github.fhnaumann.funcs.Converter;
 import io.github.fhnaumann.funcs.ConverterService;
 import io.github.fhnaumann.funcs.RelationChecker;
 import io.github.fhnaumann.funcs.UCUMService;
-import io.github.fhnaumann.model.UcumVersion;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -31,8 +30,6 @@ public class UCUMTests {
         ConfigurationRegistry.initialize(null);
         testSuite = TestCaseLoader.load();
         service = new UCUMService();
-        service.setValidatorService(new FeedbackValidator(UcumVersion.getLatest()));
-
     }
 
     public static Stream<TestCase.ValidateTestCase> validateTestCases() {

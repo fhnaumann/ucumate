@@ -1,6 +1,5 @@
 package io.github.fhnaumann.funcs;
 
-import io.github.fhnaumann.configuration.Configuration;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
 import io.github.fhnaumann.configuration.Limits;
 import io.github.fhnaumann.funcs.printer.Printer;
@@ -15,7 +14,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Optional;
-import java.util.Properties;
 import java.util.ServiceLoader;
 
 /**
@@ -25,31 +23,34 @@ import java.util.ServiceLoader;
  * <br>
  * Inputs exceeding the {@link Limits} are rejected before they are processed, and results of special units exceeding them
  * are rejected before they are written out. The limits are taken from the
- * global configuration unless they are set for this instance with {@link #setLimits(Limits)}.
+ * global configuration unless they are set for this instance with {@link #UCUMService(UcumVersion, Limits)}.
+ * <br>
+ * An instance always uses the same UCUM version and can be used by several threads. Create another instance to use another
+ * version, they don't influence each other.
  *
  * @author Felix Naumann
  */
 public class UCUMService implements IUCUMService {
 
-    private static final UcumVersion SELECTED_UCUM_VERSION = ConfigurationRegistry.get().getUCUMVersionAsEnum();
-
-    private static final ValidatorService DEFAULT_VALIDATOR_SERVICE = loadService(ValidatorService.class, new Validator(SELECTED_UCUM_VERSION));
-    private static final PrinterService DEFAULT_PRINTER_SERVICE = loadService(PrinterService.class, new Printer());
-    private static final RelationCheckerService DEFAULT_RELATION_CHECKER_SERVICE = loadService(RelationCheckerService.class, new RelationChecker(SELECTED_UCUM_VERSION, DEFAULT_PRINTER_SERVICE, DEFAULT_VALIDATOR_SERVICE));
-    private static final ConverterService DEFAULT_CONVERTER_SERVICE = loadService(ConverterService.class, new Converter(SELECTED_UCUM_VERSION, DEFAULT_PRINTER_SERVICE, DEFAULT_VALIDATOR_SERVICE));
-    private static final CanonicalizerService DEFAULT_CANONICALIZER_SERVICE = loadService(CanonicalizerService.class, new Canonicalizer(SELECTED_UCUM_VERSION, DEFAULT_PRINTER_SERVICE, DEFAULT_VALIDATOR_SERVICE));
+    private static final ValidatorServiceFactory VALIDATOR_SERVICE_FACTORY = ServiceLoader.load(ValidatorServiceFactory.class)
+            .findFirst()
+            .orElse(Validator::new);
     private static final Logger log = LoggerFactory.getLogger(UCUMService.class);
 
-    private UcumVersion ucumVersion;
-    private CanonicalizerService canonicalizerService;
-    private ConverterService converterService;
-    private ValidatorService validatorService;
-    private RelationCheckerService relationCheckerService;
-    private PrinterService printerService;
-    private Limits limits;
+    private final UcumVersion ucumVersion;
+    private final CanonicalizerService canonicalizerService;
+    private final ConverterService converterService;
+    private final ValidatorService validatorService;
+    private final RelationCheckerService relationCheckerService;
+    private final PrinterService printerService;
+    private final Limits limits;
 
+    /**
+     * Uses the UCUM version in the global configuration. Changing the configuration afterwards has no effect on the version of
+     * this instance.
+     */
     public UCUMService() {
-        this(ConfigurationRegistry.get().getUCUMVersion());
+        this(ConfigurationRegistry.get().getUCUMVersionAsEnum());
     }
 
     public UCUMService(String ucumVersion) {
@@ -57,38 +58,66 @@ public class UCUMService implements IUCUMService {
     }
 
     public UCUMService(UcumVersion ucumVersion) {
-        this(
-                ucumVersion,
-                DEFAULT_CANONICALIZER_SERVICE,
-                DEFAULT_CONVERTER_SERVICE,
-                DEFAULT_VALIDATOR_SERVICE,
-                DEFAULT_RELATION_CHECKER_SERVICE,
-                DEFAULT_PRINTER_SERVICE
-        );
+        this(ucumVersion, (Limits) null);
     }
 
     /**
      * @param ucumVersion The UCUM version.
      * @param limits The limits for this instance, overriding the ones in the global configuration.
-     *                    Use {@link Limits#unlimited()} to process any input regardless of its cost.
+     *                    Use {@link Limits#unlimited()} to process any input regardless of its cost, or null to use the ones
+     *                    in the global configuration.
      */
     public UCUMService(UcumVersion ucumVersion, Limits limits) {
-        this(ucumVersion);
-        setLimits(limits);
+        this(ucumVersion, VALIDATOR_SERVICE_FACTORY.create(ucumVersion), limits);
     }
 
+    private UCUMService(UcumVersion ucumVersion, ValidatorService validatorService, Limits limits) {
+        this(ucumVersion, validatorService, new Printer(validatorService), limits);
+    }
+
+    private UCUMService(UcumVersion ucumVersion, ValidatorService validatorService, PrinterService printerService, Limits limits) {
+        this(
+                ucumVersion,
+                new Canonicalizer(ucumVersion, printerService, validatorService),
+                new Converter(ucumVersion, printerService, validatorService),
+                validatorService,
+                new RelationChecker(ucumVersion, printerService, validatorService),
+                printerService,
+                limits
+        );
+    }
+
+    /**
+     * Uses custom services with the limits in the global configuration.
+     *
+     * @see #UCUMService(UcumVersion, CanonicalizerService, ConverterService, ValidatorService, RelationCheckerService, PrinterService, Limits)
+     */
     public UCUMService(UcumVersion ucumVersion, CanonicalizerService canonicalizerService, ConverterService converterService, ValidatorService validatorService, RelationCheckerService relationCheckerService, PrinterService printerService) {
+        this(ucumVersion, canonicalizerService, converterService, validatorService, relationCheckerService, printerService, null);
+    }
+
+    /**
+     * Uses custom services. All of them have to use the given UCUM version.
+     *
+     * @param limits The limits for this instance, or null to use the ones in the global configuration.
+     */
+    public UCUMService(UcumVersion ucumVersion, CanonicalizerService canonicalizerService, ConverterService converterService, ValidatorService validatorService, RelationCheckerService relationCheckerService, PrinterService printerService, Limits limits) {
+        checkSameVersion(ucumVersion, canonicalizerService, converterService, validatorService, relationCheckerService);
+        this.ucumVersion = ucumVersion;
         this.canonicalizerService = canonicalizerService;
         this.converterService = converterService;
         this.validatorService = validatorService;
         this.relationCheckerService = relationCheckerService;
         this.printerService = printerService;
-        setUCUMVersion(ucumVersion);
+        this.limits = limits;
     }
 
-    private static <T> T loadService(Class<T> clazz, T fallback) {
-        ServiceLoader<T> loader = ServiceLoader.load(clazz);
-        return loader.findFirst().orElse(fallback);
+    private static void checkSameVersion(UcumVersion ucumVersion, UcumVersioning... services) {
+        for(UcumVersioning service : services) {
+            if(service.getUCUMVersion() != ucumVersion) {
+                LogUtil.logAndThrow(log, "Cannot use service ({}) with a different version than the composite version ({}).", service.getUCUMVersion(), ucumVersion);
+            }
+        }
     }
 
     @Override
@@ -234,15 +263,6 @@ public class UCUMService implements IUCUMService {
         return limits != null ? limits : ConfigurationRegistry.get().getLimits();
     }
 
-    /**
-     * Sets the limits for this instance, overriding the ones in the global configuration.
-     * @param limits The limits, {@link Limits#unlimited()} to process any input regardless of its cost,
-     *                    or null to use the ones in the global configuration again.
-     */
-    public void setLimits(Limits limits) {
-        this.limits = limits;
-    }
-
     public static UCUMExpression.Term staticParseOrError(String input, ValidatorService validatorService) {
         return switch (validatorService.validate(input)) {
             case Validator.Success success -> success.term();
@@ -255,27 +275,9 @@ public class UCUMService implements IUCUMService {
         return canonicalizerService;
     }
 
-    private void checkSameVersion(UcumVersioning versioning) {
-        if(getUCUMVersion() != versioning.getUCUMVersion()) {
-            LogUtil.logAndThrow(log, "Cannot use service ({}) with a different version than the composite version ({}).", versioning.getUCUMVersion(), getUCUMVersion());
-        }
-    }
-
-    @Override
-    public void setCanonicalizerService(CanonicalizerService canonicalizerService) {
-        checkSameVersion(canonicalizerService);
-        this.canonicalizerService = canonicalizerService;
-    }
-
     @Override
     public ConverterService getConverterService() {
         return converterService;
-    }
-
-    @Override
-    public void setConverterService(ConverterService converterService) {
-        checkSameVersion(converterService);
-        this.converterService = converterService;
     }
 
     @Override
@@ -284,20 +286,8 @@ public class UCUMService implements IUCUMService {
     }
 
     @Override
-    public void setValidatorService(ValidatorService validatorService) {
-        checkSameVersion(validatorService);
-        this.validatorService = validatorService;
-    }
-
-    @Override
     public RelationCheckerService getRelationCheckerService() {
         return relationCheckerService;
-    }
-
-    @Override
-    public void setRelationCheckerService(RelationCheckerService relationCheckerService) {
-        checkSameVersion(relationCheckerService);
-        this.relationCheckerService = relationCheckerService;
     }
 
     @Override
@@ -305,24 +295,8 @@ public class UCUMService implements IUCUMService {
         return ucumVersion;
     }
 
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        validatorService.setUCUMVersion(ucumVersion);
-        relationCheckerService.setUCUMVersion(ucumVersion);
-        canonicalizerService.setUCUMVersion(ucumVersion);
-        converterService.setUCUMVersion(ucumVersion);
-
-        ConfigurationRegistry.get().setUcumVersion(ucumVersion.getVersion());
-
-        this.ucumVersion = ucumVersion;
-    }
-
     public PrinterService getPrinterService() {
         return printerService;
-    }
-
-    public void setPrinterService(PrinterService printerService) {
-        this.printerService = printerService;
     }
 
     public VersionSpecificUCUMRegistry getUCUMRegistry() {

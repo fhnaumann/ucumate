@@ -27,11 +27,11 @@ public class Canonicalizer implements CanonicalizerService {
 
     private static final Logger log = LoggerFactory.getLogger(Canonicalizer.class);
 
-    private UcumVersion ucumVersion;
+    private final UcumVersion ucumVersion;
     private final PrinterService printerService;
     private final ValidatorService validatorService;
 
-    private VersionSpecificUCUMRegistry registry;
+    private final VersionSpecificUCUMRegistry registry;
 
     public Canonicalizer(UcumVersion ucumVersion, PrinterService printerService, ValidatorService validatorService) {
         this.ucumVersion = ucumVersion;
@@ -40,8 +40,11 @@ public class Canonicalizer implements CanonicalizerService {
         this.registry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(ucumVersion);
     }
 
+    /**
+     * Uses the UCUM version of the validator.
+     */
     public Canonicalizer(PrinterService printerService, ValidatorService validatorService) {
-        this(UcumVersion.fromVersionString(ConfigurationRegistry.get().getUCUMVersion()), printerService, validatorService);
+        this(validatorService.getUCUMVersion(), printerService, validatorService);
     }
 
     @Override
@@ -52,12 +55,6 @@ public class Canonicalizer implements CanonicalizerService {
     @Override
     public UcumVersion getUCUMVersion() {
         return ucumVersion;
-    }
-
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        this.ucumVersion = ucumVersion;
-        this.registry = UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(ucumVersion);
     }
 
     public record CanonicalStepResult(

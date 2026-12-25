@@ -27,7 +27,7 @@ public class Printer implements PrinterService {
     );
 
     public Printer() {
-        this.validatorService = DEFAULT_VALIDATOR;
+        this(new Validator());
     }
 
     public Printer(ValidatorService validatorService) {

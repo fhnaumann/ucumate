@@ -136,7 +136,6 @@ public class PersistenceRegistry implements PersistenceProvider {
     }
 
     private static void copyRegistryIntoNewProvider(PersistenceProvider provider) {
-        // don't create a UCUMService here, that would change the global UCUM version
         Printer printer = new Printer();
         Arrays.stream(UcumVersion.values())
                         .forEach(ucumVersion -> {

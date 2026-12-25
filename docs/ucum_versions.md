@@ -22,6 +22,9 @@ UCUMService service2_2 = new UCUMService("2.2");
 UCUMService service2_3 = new UCUMService("2.3");
 ```
 
+The version of a service can't be changed. Services with different versions don't influence each other and can be used by
+several threads at the same time.
+
 ## Using parsed terms with several versions
 
 A parsed term contains the unit definitions of the version it was parsed with. If a service gets a term with a unit that is
