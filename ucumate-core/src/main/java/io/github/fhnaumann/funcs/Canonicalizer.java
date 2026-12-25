@@ -21,6 +21,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 import java.util.Set;
+import java.util.function.UnaryOperator;
 
 public class Canonicalizer implements CanonicalizerService {
 
@@ -151,6 +152,29 @@ public class Canonicalizer implements CanonicalizerService {
     }
 
     public CanonicalizerService.CanonicalizationResult canonicalize(PreciseDecimal factor, Term term, boolean normalize, boolean flatten, UnitDirection unitDirection, PreciseDecimal substanceMolarMassCoeff) {
+        try {
+            return canonicalizeImpl(factor, term, normalize, flatten, unitDirection, substanceMolarMassCoeff);
+        } catch (ValidatorService.LimitExceededException e) {
+            return new ValidatorService.LimitExceeded(e.getMessage());
+        } catch (ArithmeticException e) {
+            // i.e. a division by zero, a logarithm of 0, or a result that is too large
+            return new CanonicalizerService.NotCalculable(e.getMessage());
+        }
+    }
+
+    /**
+     * Determines the canonical term without calculating the magnitude for special units. This is enough to compare
+     * dimensions and also works if the magnitude can't be calculated (i.e. for <code>kB</code>).
+     * @throws ArithmeticException If the term contains a division by zero.
+     */
+    CanonicalTerm canonicalTerm(Term term) {
+        return (CanonicalTerm) canonicalizeTerm(term, true, true, null).term();
+    }
+
+    /**
+     * Canonicalizes the term and saves the result in the cache. A special function is not applied yet.
+     */
+    private CanonicalStepResult canonicalizeTerm(Term term, boolean normalize, boolean flatten, PreciseDecimal substanceMolarMassCoeff) {
         CanonicalStepResult canonicalStep = canonicalizeImpl(term, new CanonicalStepResult(term, PreciseDecimal.ONE, PreciseDecimal.ONE, false, null), substanceMolarMassCoeff);
         if(!(canonicalStep.term() instanceof CanonicalTerm canonicalTerm)) {
             throw new IllegalStateException("Expected CanonicalTerm, got " + canonicalStep.term());
@@ -163,8 +187,27 @@ public class Canonicalizer implements CanonicalizerService {
             resultTerm = (CanonicalTerm) new Normalizer().normalize(resultTerm);
         }
         resultTerm = new AlphabeticalSorter().sort(resultTerm);
-        // explicitly cache the result after normalizing and flatten
+        CanonicalStepResult result = canonicalStep.withTerm(resultTerm);
 
+        // explicitly cache the result after normalizing and flatten
+        /*
+        Only save the canonical form if no mol is involved. When the key term contains the mole unit, then it depends on dynamic properties such as whether
+        mol<->mass conversion is active and the provided substanceMolarMassCoefficient.
+        In theory, it's possible to cache these, but that would require preserving these information in the key. Currently, only
+        the term is being saved there, and it would require severe restructuring so it's easier to just skip caching in these instances.
+         */
+        if(!MolMassUtil.containsMol(term, ucumVersion)) {
+            PersistenceRegistry.getInstance().saveCanonical(CanonKey.of(term, getUCUMVersion()), result);
+        }
+        else if(log.isDebugEnabled() && PersistenceRegistry.hasAny()){
+            log.debug("Not saving {} in cache because the mole unit requires additional properties to be stored in the key, which is not currently implemented.", printerService.print(term));
+        }
+        return result;
+    }
+
+    private CanonicalizerService.CanonicalizationResult canonicalizeImpl(PreciseDecimal factor, Term term, boolean normalize, boolean flatten, UnitDirection unitDirection, PreciseDecimal substanceMolarMassCoeff) {
+        CanonicalStepResult canonicalStep = canonicalizeTerm(term, normalize, flatten, substanceMolarMassCoeff);
+        CanonicalTerm resultTerm = (CanonicalTerm) canonicalStep.term();
 
         boolean isSpecial = canonicalStep.specialHandlingActive() && canonicalStep.specialFunction() != null;
         boolean isMolInvolved = MolMassUtil.containsMol(term, ucumVersion);
@@ -174,31 +217,12 @@ public class Canonicalizer implements CanonicalizerService {
             return new CanonicalizerService.TermContainsPHAndCanonicalizingToMass();
         }
 
-        /*
-        Only save the canonical form if no mol is involved. When the key term contains the mole unit, then it depends on dynamic properties such as whether
-        mol<->mass conversion is active and the provided substanceMolarMassCoefficient.
-        In theory, it's possible to cache these, but that would require preserving these information in the key. Currently, only
-        the term is being saved there, and it would require severe restructuring so it's easier to just skip caching in these instances.
-         */
-        if(!isMolInvolved) {
-            PersistenceRegistry.getInstance().saveCanonical(CanonKey.of(term, getUCUMVersion()), new CanonicalStepResult(
-                    resultTerm,
-                    canonicalStep.magnitude,
-                    canonicalStep.cfPrefix,
-                    canonicalStep.specialHandlingActive,
-                    canonicalStep.specialFunction
-            ));
-        }
-        else if(log.isDebugEnabled() && PersistenceRegistry.hasAny()){
-            log.debug("Not saving {} in cache because the mole unit requires additional properties to be stored in the key, which is not currently implemented.", printerService.print(term));
-        }
-
         PreciseDecimal resultFactor = switch (unitDirection) {
             case FROM -> {
                 if (isSpecial) {
                     SpecialUnitsFunctionProvider.ConversionFunction specialConvFunc = SpecialUnits.getFunction(canonicalStep.specialFunction().name());
                     PreciseDecimal factorAsInputForSpecialFunc = factor.multiply(canonicalStep.cfPrefix());
-                    PreciseDecimal scaledRatio = specialConvFunc.toCanonical(factorAsInputForSpecialFunc);
+                    PreciseDecimal scaledRatio = applyWithinLimits(specialConvFunc::toCanonical, factorAsInputForSpecialFunc);
                     yield canonicalStep.magnitude().multiply(scaledRatio);
                 } else {
                     yield factor.multiply(canonicalStep.magnitude());
@@ -208,7 +232,7 @@ public class Canonicalizer implements CanonicalizerService {
                 if (isSpecial) {
                     SpecialUnitsFunctionProvider.ConversionFunction specialConvFunc = SpecialUnits.getFunction(canonicalStep.specialFunction().name());
                     PreciseDecimal factorAsInputForSpecialFunc = factor.divide(canonicalStep.magnitude());
-                    PreciseDecimal scaledRatio = specialConvFunc.fromCanonical(factorAsInputForSpecialFunc);
+                    PreciseDecimal scaledRatio = applyWithinLimits(specialConvFunc::fromCanonical, factorAsInputForSpecialFunc);
                     scaledRatio = scaledRatio.multiply(PreciseDecimal.ONE.divide(canonicalStep.cfPrefix()));
                     yield scaledRatio;
                 } else {
@@ -227,6 +251,21 @@ public class Canonicalizer implements CanonicalizerService {
             return new CanonicalizerService.TermHasArbitraryUnit(arbitraryUnits, resultFactor, resultTerm);
         }
         return new CanonicalizerService.Success(resultFactor, resultTerm);
+    }
+
+    /**
+     * The result of a special function can be huge even if the input is small (i.e. <code>1 GB</code> is <code>10^(10^9)</code>).
+     * It is checked before it is used any further, because writing out all digits would exceed the memory.
+     */
+    private static PreciseDecimal applyWithinLimits(UnaryOperator<PreciseDecimal> specialFunction, PreciseDecimal value) {
+        return requireWithinLimits(specialFunction.apply(requireWithinLimits(value)));
+    }
+
+    private static PreciseDecimal requireWithinLimits(PreciseDecimal value) {
+        LimitChecker.checkCalculatedValue(value, LimitsContext.get()).ifPresent(reason -> {
+            throw new ValidatorService.LimitExceededException(reason);
+        });
+        return value;
     }
 
     private CanonicalStepResult canonicalizeImpl(Term term, CanonicalStepResult canonicalStep, PreciseDecimal substanceMolarMassCoeff) {

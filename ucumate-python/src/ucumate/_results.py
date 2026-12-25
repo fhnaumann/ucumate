@@ -49,9 +49,15 @@ class CanonicalizationFailedPHWithMass:
 
 
 @dataclass(frozen=True)
-class CanonicalizationFailedInputLimitExceeded:
-    """canonicalize() failed — the input exceeds the configured input limits."""
+class CanonicalizationFailedLimitExceeded:
+    """canonicalize() failed — the input or a calculated value exceeds the configured limits."""
     reason: str  # which limit was exceeded
+
+
+@dataclass(frozen=True)
+class CanonicalizationFailedNotCalculable:
+    """canonicalize() failed — the magnitude is undefined (e.g. ``m/0``) or out of range (e.g. ``kB``)."""
+    reason: str  # why it can't be calculated
 
 
 CanonicalizationResult = (
@@ -59,7 +65,8 @@ CanonicalizationResult = (
     | CanonicalizationFailedArbitraryUnit
     | CanonicalizationFailedParserError
     | CanonicalizationFailedPHWithMass
-    | CanonicalizationFailedInputLimitExceeded
+    | CanonicalizationFailedLimitExceeded
+    | CanonicalizationFailedNotCalculable
 )
 
 
@@ -89,8 +96,8 @@ class ConversionFailedParserError:
 
 
 @dataclass(frozen=True)
-class ConversionFailedInputLimitExceeded:
-    """convert() failed — an input exceeds the configured input limits."""
+class ConversionFailedLimitExceeded:
+    """convert() failed — an input or a calculated value exceeds the configured limits."""
     reason: str  # which limit was exceeded
 
 
@@ -99,7 +106,7 @@ ConversionResult = (
     | ConversionFailedBaseDimensionMismatch
     | ConversionFailedCanonicalization
     | ConversionFailedParserError
-    | ConversionFailedInputLimitExceeded
+    | ConversionFailedLimitExceeded
 )
 
 
@@ -135,8 +142,8 @@ class RelationParserError:
 
 
 @dataclass(frozen=True)
-class RelationInputLimitExceeded:
-    """Relation check failed — an input exceeds the configured input limits."""
+class RelationLimitExceeded:
+    """Relation check failed — an input or a calculated value exceeds the configured limits."""
     reason: str  # which limit was exceeded
 
 
@@ -146,14 +153,14 @@ RelationResult = (
     | RelationNotCommensurable
     | RelationFailure
     | RelationParserError
-    | RelationInputLimitExceeded
+    | RelationLimitExceeded
 )
 
 CommensurableResult = (
     RelationIsCommensurable
     | RelationNotCommensurable
     | RelationParserError
-    | RelationInputLimitExceeded
+    | RelationLimitExceeded
 )
 
 

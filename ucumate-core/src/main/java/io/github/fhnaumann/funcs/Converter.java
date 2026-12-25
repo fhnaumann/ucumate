@@ -64,12 +64,12 @@ public class Converter implements ConverterService {
         CanonicalizerService.CanonicalizationResult fromResult = canonicalizer.canonicalize(from.factor(), from.term(), true, true, UnitDirection.FROM, toContainsMol ? null : substanceMolarMassCoeff);
         ScaledForm fromScaled = ScaledForm.of(fromResult);
         if(fromScaled == null) {
-            return new FailedCanonicalization((CanonicalizerService.FailedCanonicalization) fromResult);
+            return failedConversion((CanonicalizerService.FailedCanonicalization) fromResult);
         }
         CanonicalizerService.CanonicalizationResult toResult = canonicalizer.canonicalize(fromScaled.magnitude(), to, true, true, UnitDirection.TO, fromContainsMol ? null : substanceMolarMassCoeff);
         ScaledForm toScaled = ScaledForm.of(toResult);
         if(toScaled == null) {
-            return new FailedCanonicalization((CanonicalizerService.FailedCanonicalization) toResult);
+            return failedConversion((CanonicalizerService.FailedCanonicalization) toResult);
         }
         /*
         Arbitrary units are part of the dimension analysis (each one is its own dimension). So if only one side contains
@@ -87,5 +87,10 @@ public class Converter implements ConverterService {
                 yield new Success(toScaled.magnitude());
             }
         };
+    }
+
+    private static FailedConversion failedConversion(CanonicalizerService.FailedCanonicalization failure) {
+        // an exceeded limit is always reported directly, regardless of whether the input or the result exceeds it
+        return failure instanceof ValidatorService.LimitExceeded limitExceeded ? limitExceeded : new FailedCanonicalization(failure);
     }
 }

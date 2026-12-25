@@ -25,6 +25,12 @@ public class RelationChecker implements RelationCheckerService {
         ScaledForm scaled1 = ScaledForm.of(result1);
         ScaledForm scaled2 = ScaledForm.of(result2);
         if(scaled1 == null || scaled2 == null) {
+            if(result1 instanceof ValidatorService.LimitExceeded limitExceeded) {
+                return limitExceeded;
+            }
+            if(result2 instanceof ValidatorService.LimitExceeded limitExceeded) {
+                return limitExceeded;
+            }
             return new Failure();
         }
         boolean strictEqual = checkEquality(term1, term2);
@@ -41,16 +47,14 @@ public class RelationChecker implements RelationCheckerService {
     }
 
     public CommensurableResult checkCommensurable(Term term1, Term term2) {
-        CanonicalizerService.CanonicalizationResult result1 = new Canonicalizer(printerService, validatorService).canonicalize(term1);
-        CanonicalizerService.CanonicalizationResult result2 = new Canonicalizer(printerService, validatorService).canonicalize(term2);
-        // terms with arbitrary units have no canonical form, but their scaled form can still be compared
-        ScaledForm scaled1 = ScaledForm.of(result1);
-        ScaledForm scaled2 = ScaledForm.of(result2);
-        if(scaled1 == null || scaled2 == null) {
+        Canonicalizer canonicalizer = new Canonicalizer(printerService, validatorService);
+        try {
+            // only the dimensions matter, so this also works for units with a magnitude that can't be calculated (i.e. "kB")
+            return checkCommensurable(canonicalizer.canonicalTerm(term1), canonicalizer.canonicalTerm(term2));
+        } catch (ArithmeticException e) {
+            // a term with a division by zero has no meaning, so it isn't commensurable with anything
             return new NotCommensurable(Map.of());
         }
-        return checkCommensurable(scaled1.canonicalTerm(), scaled2.canonicalTerm());
-
     }
 
     private CommensurableResult checkCommensurable(CanonicalTerm term1, CanonicalTerm term2) {

@@ -68,34 +68,25 @@ sealed interface hierarchy in the Java library. Check with `isinstance`:
 | Operation | Success | Failure variants |
 |---|---|---|
 | `validate` | `ValidationSuccess` | `ValidationFailure` (`.messages`) |
-| `canonicalize` | `CanonicalizationSuccess` (`.canonical_term`, `.magnitude`) | `CanonicalizationFailedParserError`, `CanonicalizationFailedArbitraryUnit` (`.arbitrary_unit`), `CanonicalizationFailedPHWithMass`, `CanonicalizationFailedInputLimitExceeded` (`.reason`) |
-| `convert` | `ConversionSuccess` (`.conversion_factor`) | `ConversionFailedParserError`, `ConversionFailedBaseDimensionMismatch`, `ConversionFailedCanonicalization`, `ConversionFailedInputLimitExceeded` (`.reason`) |
-| `check_relation` | `RelationIsEqual`, `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationFailure`, `RelationParserError`, `RelationInputLimitExceeded` (`.reason`) |
-| `check_commensurable` | `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationParserError`, `RelationInputLimitExceeded` (`.reason`) |
+| `canonicalize` | `CanonicalizationSuccess` (`.canonical_term`, `.magnitude`) | `CanonicalizationFailedParserError`, `CanonicalizationFailedArbitraryUnit` (`.arbitrary_unit`), `CanonicalizationFailedPHWithMass`, `CanonicalizationFailedLimitExceeded` (`.reason`), `CanonicalizationFailedNotCalculable` (`.reason`) |
+| `convert` | `ConversionSuccess` (`.conversion_factor`) | `ConversionFailedParserError`, `ConversionFailedBaseDimensionMismatch`, `ConversionFailedCanonicalization`, `ConversionFailedLimitExceeded` (`.reason`) |
+| `check_relation` | `RelationIsEqual`, `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationFailure`, `RelationParserError`, `RelationLimitExceeded` (`.reason`) |
+| `check_commensurable` | `RelationIsCommensurable`, `RelationNotCommensurable` | `RelationParserError`, `RelationLimitExceeded` (`.reason`) |
 
 Numeric values (`magnitude`, `conversion_factor`) are returned as **strings**. They
 come from ucumate's arbitrary-precision `PreciseDecimal`, and converting to `float`
 would silently discard precision. Wrap them in `decimal.Decimal` if you need
 arithmetic.
 
-Inputs that exceed ucumate's input limits (unit length 1000, total exponent 300,
+Inputs that exceed ucumate's limits (unit length 1000, total exponent 300,
 1000 digits in a numeric value, by default) are rejected before any work is done:
 `validate` returns a `ValidationFailure` and the other operations return their
-`*InputLimitExceeded` result, with `.reason` naming the limit.
+`*LimitExceeded` result, with `.reason` naming the limit.
 
-### Known issue
-
-Inputs with a zero denominator — `m/0` and `1/0` are confirmed cases — pass
-`validate()` and then let a raw Java `ArithmeticException: Division by zero` escape
-from `canonicalize()`, `convert()` and `check_relation()` instead of returning a
-failure result. If your input set can contain these, guard the call:
-
-```python
-try:
-    c = svc.canonicalize(term)
-except Exception:
-    c = None  # treat as non-canonicalizable
-```
+Some valid units have no result, for example a zero denominator (`m/0`), `0 mol/l`
+in `[pH]`, or a value that is too large for a `double` (`kB`). `canonicalize` returns
+`CanonicalizationFailedNotCalculable`, `convert` returns `ConversionFailedCanonicalization`
+and `check_relation` returns `RelationFailure`.
 
 ### JVM configuration
 

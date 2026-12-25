@@ -3,8 +3,8 @@ package io.github.fhnaumann.configuration;
 import java.util.Properties;
 
 /**
- * Upper bounds for inputs that are processed by {@link io.github.fhnaumann.funcs.UCUMService}. Inputs exceeding them
- * are rejected with a failure result instead of being processed. This protects callers that process untrusted input
+ * Upper bounds for the inputs and results of {@link io.github.fhnaumann.funcs.UCUMService}. If they are exceeded, then a
+ * failure result is returned. This protects callers that process untrusted input
  * (i.e. a validation server) from inputs that cause unbounded computation time or a {@link StackOverflowError}.
  * <br>
  * The defaults are far above anything found in real-world UCUM codes. Use {@link #unlimited()} or set
@@ -18,31 +18,34 @@ import java.util.Properties;
  *                         exponent counts as 1. I.e. <code>10*-3.m2/s</code> has a total exponent of 6.
  * @param maxValueDigits The maximum number of digits of a numeric value (the conversion/canonicalization factor and the
  *                       molar mass coefficient), when written without scientific notation. I.e. <code>5e3</code> has 4 digits.
+ *                       The size of values that are calculated for special units is limited as well, because they can be
+ *                       huge even if the input is small. I.e. <code>1 kB</code> is <code>10^1000</code>, which has 1001 digits.
+ *                       Their decimal places are not counted.
  * @author Felix Naumann
  */
-public record InputLimits(boolean enable, int maxUnitLength, int maxTotalExponent, int maxValueDigits) {
+public record Limits(boolean enable, int maxUnitLength, int maxTotalExponent, int maxValueDigits) {
 
     public static final int DEFAULT_MAX_UNIT_LENGTH = 1000;
     public static final int DEFAULT_MAX_TOTAL_EXPONENT = 300;
     public static final int DEFAULT_MAX_VALUE_DIGITS = 1000;
 
-    public static InputLimits defaults() {
-        return new InputLimits(true, DEFAULT_MAX_UNIT_LENGTH, DEFAULT_MAX_TOTAL_EXPONENT, DEFAULT_MAX_VALUE_DIGITS);
+    public static Limits defaults() {
+        return new Limits(true, DEFAULT_MAX_UNIT_LENGTH, DEFAULT_MAX_TOTAL_EXPONENT, DEFAULT_MAX_VALUE_DIGITS);
     }
 
     /**
-     * @return Limits that are never enforced. This is the behaviour of ucumate before the limits were introduced.
+     * @return Limits that are never enforced.
      */
-    public static InputLimits unlimited() {
-        return new InputLimits(false, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
+    public static Limits unlimited() {
+        return new Limits(false, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);
     }
 
-    public static InputLimits fromProps(Properties properties) {
+    public static Limits fromProps(Properties properties) {
         boolean enable = Boolean.parseBoolean(properties.getProperty("ucumate.limits.enable", "true"));
         int maxUnitLength = Integer.parseInt(properties.getProperty("ucumate.limits.maxUnitLength", Integer.toString(DEFAULT_MAX_UNIT_LENGTH)));
         int maxTotalExponent = Integer.parseInt(properties.getProperty("ucumate.limits.maxTotalExponent", Integer.toString(DEFAULT_MAX_TOTAL_EXPONENT)));
         int maxValueDigits = Integer.parseInt(properties.getProperty("ucumate.limits.maxValueDigits", Integer.toString(DEFAULT_MAX_VALUE_DIGITS)));
-        return new InputLimits(enable, maxUnitLength, maxTotalExponent, maxValueDigits);
+        return new Limits(enable, maxUnitLength, maxTotalExponent, maxValueDigits);
     }
 
     public Properties asProps() {

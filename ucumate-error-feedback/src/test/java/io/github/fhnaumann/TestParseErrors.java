@@ -33,6 +33,8 @@ public class TestParseErrors {
     private static final String MISSING_L_CB = "missing_left_curly_bracket";
     private static final String MISSING_R_CB = "missing_right_curly_bracket";
     private static final String NEG_NUM = "negative_number";
+    private static final String SPECIAL_DIV = "special_arithmetic_with_division";
+    private static final String SPECIAL_OTHER_UNIT = "special_arithmetic_with_other_unit";
 
     private static ValidatorService validatorService;
 
@@ -87,7 +89,12 @@ public class TestParseErrors {
                 Arguments.of("m{abc", List.of(msg(MISSING_R_CB, "{abc"))),
                 Arguments.of("mabc}", List.of(msg(MISSING_L_CB, "mabc}"), msg(UNIT_CORRECTION, "mabc}", "m"))),
                 Arguments.of("{abc", List.of(msg(MISSING_R_CB, "{abc"))),
-                Arguments.of("abc}", List.of(msg(MISSING_L_CB, "abc}"), msg(UNIT_CORRECTION, "abc}", "a")))
+                Arguments.of("abc}", List.of(msg(MISSING_L_CB, "abc}"), msg(UNIT_CORRECTION, "abc}", "a"))),
+                Arguments.of("Cel.m", List.of(msg(SPECIAL_OTHER_UNIT))),
+                Arguments.of("Cel.[pH]", List.of(msg(SPECIAL_OTHER_UNIT))),
+                Arguments.of("(5.Cel).(2.[degF])", List.of(msg(SPECIAL_OTHER_UNIT))),
+                Arguments.of("Cel/3", List.of(msg(SPECIAL_DIV))),
+                Arguments.of("Cel/m", List.of(msg(SPECIAL_DIV), msg(SPECIAL_OTHER_UNIT)))
         );
     }
 

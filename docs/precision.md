@@ -27,6 +27,19 @@ Additionally, special units also use other more complex math functions. It is no
 rounding. Therefore, another math lib (big-math) has to be used. In cases where really precise rounding together with
 special units is needed, this lib would have to be used.
 
+## What ucumate guarantees
+
+UCUM does not define how precise a conversion has to be. In ucumate the last digits of a result may be off, but small
+results keep their significant digits and are not rounded to 0 just because they are small.
+
+* **Divisions** that don't have an exact result keep at least 50 decimal places and at least 50 significant digits. The number
+can be changed with the system property `ucumate.precision.unlimitedScale`.
+* **Special units** (i.e. `Cel` or `[pH]`) are calculated with `double` by default, so only about 15 digits are reliable. For
+example, `37 Cel` is `98.59999999999997 [degF]`. Results that are too small for a `double` (below about `1e-324`)
+are rounded to 0 and results that are too large (above about `1e308`) are a failure. Use the
+[exact math module](exact_math.md) if you need more.
+* **Undefined results** (i.e. `0 mol/l` in `[pH]` or a division by zero) are always a failure (`NotCalculable`).
+
 ## Definitions
 
 **Significant digits**:

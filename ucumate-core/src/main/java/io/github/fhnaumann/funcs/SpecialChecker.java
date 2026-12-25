@@ -9,7 +9,7 @@ import io.github.fhnaumann.model.UCUMExpression;
 public class SpecialChecker {
 
     public static SpecialCheckResult checkForSpecialUnitInTerm(UCUMExpression.Term term, SpecialCheckResult result) {
-        // special units may only be multiplied with scalar values
+        // special units may only be multiplied with scalar values (integers and dimensionless units), see UCUM §22
         return switch(term) {
             case null -> SpecialCheckResult.NO_SPECIAL_UNIT_PRESENT;
             case UCUMExpression.ComponentTerm compTerm -> checkCompTermForSpecialUnitWithExponent(compTerm, result);
@@ -21,15 +21,23 @@ public class SpecialChecker {
         };
     }
 
-    public record SpecialCheckResult(boolean containsDivision, boolean containsExponent, boolean containsSpecialUnit) {
+    /**
+     * @param containsDivision If the term contains a division.
+     * @param containsExponent If a unit in the term has an exponent.
+     * @param containsSpecialUnit If the term contains at least one special unit.
+     * @param containsOtherUnit If the term contains a unit that a special unit can't be multiplied with. That is any unit
+     *                          that is not dimensionless (i.e. <code>m</code> in <code>Cel.m</code>) or a second special
+     *                          unit (i.e. <code>Cel.[pH]</code>).
+     */
+    public record SpecialCheckResult(boolean containsDivision, boolean containsExponent, boolean containsSpecialUnit, boolean containsOtherUnit) {
 
-        private static final SpecialCheckResult NO_SPECIAL_UNIT_PRESENT = new SpecialCheckResult(false, false, false);
+        public static final SpecialCheckResult NO_SPECIAL_UNIT_PRESENT = new SpecialCheckResult(false, false, false, false);
 
         public boolean isValid() {
             if(!containsSpecialUnit) {
                 return true;
             }
-            return !containsExponent && !containsDivision;
+            return !containsExponent && !containsDivision && !containsOtherUnit;
         }
     }
 
@@ -39,12 +47,14 @@ public class SpecialChecker {
         boolean eitherContainsDivision = leftSpecialCheckResult.containsDivision() || rightSpecialCheckResult.containsDivision();
         boolean eitherContainsExponent = leftSpecialCheckResult.containsExponent() || rightSpecialCheckResult.containsExponent();
         boolean eitherContainsSpecial = leftSpecialCheckResult.containsSpecialUnit() || rightSpecialCheckResult.containsSpecialUnit();
-        return new SpecialCheckResult(eitherContainsDivision || binaryTerm.operator() == UCUMExpression.Operator.DIV, eitherContainsExponent, eitherContainsSpecial );
+        boolean bothContainSpecial = leftSpecialCheckResult.containsSpecialUnit() && rightSpecialCheckResult.containsSpecialUnit();
+        boolean containsOtherUnit = leftSpecialCheckResult.containsOtherUnit() || rightSpecialCheckResult.containsOtherUnit() || bothContainSpecial;
+        return new SpecialCheckResult(eitherContainsDivision || binaryTerm.operator() == UCUMExpression.Operator.DIV, eitherContainsExponent, eitherContainsSpecial, containsOtherUnit);
     }
 
     private static SpecialCheckResult checkUnaryDivTermForSpecialUnit(UCUMExpression.UnaryDivTerm unaryDivTerm, SpecialCheckResult result) {
         SpecialCheckResult specialCheckResult = checkForSpecialUnitInTerm(unaryDivTerm.term(), result);
-        return new SpecialCheckResult(true, specialCheckResult.containsExponent(), specialCheckResult.containsSpecialUnit());
+        return new SpecialCheckResult(true, specialCheckResult.containsExponent(), specialCheckResult.containsSpecialUnit(), specialCheckResult.containsOtherUnit());
     }
 
     private static SpecialCheckResult checkCompTermForSpecialUnitWithExponent(UCUMExpression.ComponentTerm compTerm, SpecialCheckResult result) {
@@ -58,7 +68,8 @@ public class SpecialChecker {
             // if it's a special unit, make sure it has no exponent
             case UCUMExpression.SimpleUnit simpleUnit -> {
                 boolean isSpecial = simpleUnit.ucumUnit() instanceof UCUMDefinition.SpecialUnit;
-                yield new SpecialCheckResult(result.containsDivision(), containsExponent, result.containsSpecialUnit() || isSpecial);
+                boolean isDimensionless = simpleUnit.ucumUnit() instanceof UCUMDefinition.DimlessUnit;
+                yield new SpecialCheckResult(result.containsDivision(), containsExponent, result.containsSpecialUnit() || isSpecial, !isSpecial && !isDimensionless);
             }
         };
     }

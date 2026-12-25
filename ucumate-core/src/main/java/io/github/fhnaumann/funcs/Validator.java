@@ -79,7 +79,7 @@ public class Validator implements ValidatorService {
                 PersistenceRegistry.getInstance().saveValidated(ValKey.of(input, getUCUMVersion()), result);
                 return result;
             }
-            SpecialChecker.SpecialCheckResult specialCheckResult = SpecialChecker.checkForSpecialUnitInTerm(term, new SpecialChecker.SpecialCheckResult(false, false,false));
+            SpecialChecker.SpecialCheckResult specialCheckResult = SpecialChecker.checkForSpecialUnitInTerm(term, SpecialChecker.SpecialCheckResult.NO_SPECIAL_UNIT_PRESENT);
             result = specialCheckResult.isValid() ? createSuccess(term) : new Failure();
             PersistenceRegistry.getInstance().saveValidated(ValKey.of(input, getUCUMVersion()), result);
             return result;

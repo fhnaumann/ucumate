@@ -86,7 +86,7 @@ public class PreciseDecimal {
         // Check if the number is negative; ignore the leading '-' for parsing the digit counts.
         boolean isNegative = s.startsWith("-");
         String abs = isNegative ? s.substring(1) : s;
-        s = s.replaceFirst("^0+", ""); // remove leading 0s
+        s = s.replaceFirst("^0+(?=\\d)", ""); // remove leading 0s, but keep the last one (i.e. "0.5" or "0e3")
         if(s.isEmpty()) {
             s = "0"; // If removing leading 0s results in an empty string, then that means it was exactly the number 0
         }
@@ -372,8 +372,7 @@ public class PreciseDecimal {
         int effectivePrecision = Math.min(getEffectivePrecision(this), getEffectivePrecision(other));
         if(effectivePrecision == Integer.MAX_VALUE) {
             // Both operands are unlimited; choose a default scale.
-
-            BigDecimal quotient = this.value.divide(other.value, unlimitedPrecision, RoundingMode.HALF_UP);
+            BigDecimal quotient = this.value.divide(other.value, quotientScale(this.value, other.value), RoundingMode.HALF_UP);
             return unlimitedPrecision(quotient);
         } else {
             MathContext mc = new MathContext(effectivePrecision, RoundingMode.HALF_UP);
@@ -381,6 +380,30 @@ public class PreciseDecimal {
             int newScale = quotient.scale();
             return new PreciseDecimal(quotient, true, effectivePrecision, newScale);
         }
+    }
+
+    /**
+     * The scale for an exact division, so that the quotient has at least {@link #unlimitedPrecision} decimal places and at
+     * least {@link #unlimitedPrecision} significant digits. With a fixed scale small quotients would lose digits and
+     * eventually become 0.
+     */
+    private static int quotientScale(BigDecimal dividend, BigDecimal divisor) {
+        if(dividend.signum() == 0) {
+            return unlimitedPrecision;
+        }
+        return unlimitedPrecision + leadingZeros(integerDigits(dividend) - integerDigits(divisor));
+    }
+
+    /**
+     * The number of digits before the decimal point. It is negative if there are zeros directly after the decimal point
+     * (i.e. -2 for 0.00123).
+     */
+    private static int integerDigits(BigDecimal value) {
+        return value.precision() - value.scale();
+    }
+
+    private static int leadingZeros(int integerDigits) {
+        return Math.max(0, -integerDigits);
     }
 
     private static PreciseDecimal unlimitedPrecision(BigDecimal bigDecimalResult) {
@@ -512,13 +535,20 @@ public class PreciseDecimal {
         return s.length();
     }
 
+    /**
+     * Creates a limited number from the result of a special unit function. It is rounded to
+     * {@link Constants#EXPRESSIONS_WITH_SPECIAL_UNITS_LIMITED_SCALE} decimal places. Zeros directly after the decimal point
+     * are not counted, so that small values keep their digits instead of becoming 0.
+     */
     public static PreciseDecimal fromDoubleFixedScale(double value) {
         int limitedScale = Constants.EXPRESSIONS_WITH_SPECIAL_UNITS_LIMITED_SCALE;
         if(limitedScale == -1) {
             throw new RuntimeException("Exact precision required but math lib not implemented yet!");
         }
         else {
-            BigDecimal bd = BigDecimal.valueOf(value).setScale(limitedScale, RoundingMode.HALF_UP);
+            BigDecimal exact = BigDecimal.valueOf(value);
+            int scale = exact.signum() == 0 ? limitedScale : limitedScale + leadingZeros(integerDigits(exact));
+            BigDecimal bd = exact.setScale(scale, RoundingMode.HALF_UP);
             return new PreciseDecimal(bd.toPlainString(), true);
             //return new PreciseDecimal(bd, true, computePrecision(bd.toPlainString()), 4); // fixed sigfigs & scale
         }

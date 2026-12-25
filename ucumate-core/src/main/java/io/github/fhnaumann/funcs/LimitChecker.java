@@ -1,6 +1,6 @@
 package io.github.fhnaumann.funcs;
 
-import io.github.fhnaumann.configuration.InputLimits;
+import io.github.fhnaumann.configuration.Limits;
 import io.github.fhnaumann.model.UCUMExpression;
 import io.github.fhnaumann.util.PreciseDecimal;
 
@@ -8,23 +8,23 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
- * Checks inputs against {@link InputLimits}. Each check returns the reason if a limit is exceeded and is cheap
- * compared to processing the input.
+ * Checks inputs and results against {@link Limits}. Each check returns the reason if a limit is exceeded and is cheap
+ * compared to processing the input or writing out the result.
  *
  * @author Felix Naumann
  */
-public final class InputLimitChecker {
+public final class LimitChecker {
 
     // room for a sign, a decimal point and a short exponent when checking a value before parsing it
     private static final int VALUE_STRING_SLACK = 10;
 
-    private InputLimitChecker() {
+    private LimitChecker() {
     }
 
     /**
      * Checks the length of a unit code before it is parsed. Text within annotations does not count towards the length.
      */
-    public static Optional<String> checkUnit(String input, InputLimits limits) {
+    public static Optional<String> checkUnit(String input, Limits limits) {
         if(!limits.enable() || input == null || input.length() <= limits.maxUnitLength()) {
             return Optional.empty();
         }
@@ -38,7 +38,7 @@ public final class InputLimitChecker {
     /**
      * Checks the size and the total exponent of an already parsed term.
      */
-    public static Optional<String> checkTerm(UCUMExpression.Term term, InputLimits limits) {
+    public static Optional<String> checkTerm(UCUMExpression.Term term, Limits limits) {
         if(!limits.enable() || term == null) {
             return Optional.empty();
         }
@@ -49,7 +49,7 @@ public final class InputLimitChecker {
     The node count is incremented before descending, so the recursion depth never exceeds the unit length limit, no
     matter how deep the given term is.
      */
-    private static Optional<String> checkTermImpl(UCUMExpression.Term term, InputLimits limits, TermCounts counts) {
+    private static Optional<String> checkTermImpl(UCUMExpression.Term term, Limits limits, TermCounts counts) {
         // every node takes up at least one character, so the node count is bounded by the unit length limit
         if(++counts.nodes > limits.maxUnitLength()) {
             return Optional.of("Unit has more than %d terms, the limit is %d.".formatted(limits.maxUnitLength(), limits.maxUnitLength()));
@@ -78,7 +78,7 @@ public final class InputLimitChecker {
     /**
      * Checks the number of digits of a numeric value.
      */
-    public static Optional<String> checkValue(PreciseDecimal value, InputLimits limits) {
+    public static Optional<String> checkValue(PreciseDecimal value, Limits limits) {
         if(!limits.enable() || value == null) {
             return Optional.empty();
         }
@@ -90,9 +90,24 @@ public final class InputLimitChecker {
     }
 
     /**
+     * Checks the size of a value that was calculated for a special unit. Only the digits before the decimal point or the
+     * zeros directly after it are counted. The other decimal places depend on the math that is used and not on the input.
+     */
+    public static Optional<String> checkCalculatedValue(PreciseDecimal value, Limits limits) {
+        if(!limits.enable() || value.getValue().signum() == 0) {
+            return Optional.empty();
+        }
+        long digits = Math.abs((long) value.getValue().precision() - value.getValue().scale());
+        if(digits > limits.maxValueDigits()) {
+            return Optional.of("Calculated value has %d digits, the limit is %d.".formatted(digits, limits.maxValueDigits()));
+        }
+        return Optional.empty();
+    }
+
+    /**
      * Checks a numeric value before it is parsed, because parsing a very long number is already expensive.
      */
-    public static Optional<String> checkValue(String value, InputLimits limits) {
+    public static Optional<String> checkValue(String value, Limits limits) {
         if(!limits.enable() || value == null) {
             return Optional.empty();
         }

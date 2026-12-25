@@ -13,7 +13,7 @@ public class Configuration {
     private final Boolean enableSQLitePersistence;
     private final String sqliteDBPath;
     private final CacheConfiguration cacheConfiguration;
-    private final InputLimits inputLimits;
+    private final Limits limits;
 
 
     private Configuration(
@@ -24,7 +24,7 @@ public class Configuration {
             Boolean enableSQLitePersistence,
             String sqliteDBPath,
             CacheConfiguration cacheConfiguration,
-            InputLimits inputLimits) {
+            Limits limits) {
         this.ucumVersion = ucumVersion;
         this.enablePrefixOnNonMetricUnits = enablePrefixOnNonMetricUnits;
         this.enableMolMassConversion = enableMolMassConversion;
@@ -32,7 +32,7 @@ public class Configuration {
         this.enableSQLitePersistence = enableSQLitePersistence;
         this.sqliteDBPath = sqliteDBPath;
         this.cacheConfiguration = cacheConfiguration;
-        this.inputLimits = inputLimits;
+        this.limits = limits;
     }
 
     public FeatureFlags asFeatureFlags() {
@@ -67,8 +67,8 @@ public class Configuration {
         return sqliteDBPath;
     }
 
-    public InputLimits getInputLimits() {
-        return inputLimits;
+    public Limits getLimits() {
+        return limits;
     }
 
     public void setUcumVersion(String ucumVersion) {
@@ -85,7 +85,7 @@ public class Configuration {
                 ", enableSQLitePersistence=" + enableSQLitePersistence +
                 ", sqliteDBPath='" + sqliteDBPath + '\'' +
                 ", cacheConfiguration=" + cacheConfiguration +
-                ", inputLimits=" + inputLimits +
+                ", limits=" + limits +
                 '}';
     }
 
@@ -118,8 +118,8 @@ public class Configuration {
             Properties cacheProps = cacheConfiguration.asProps();
             props.putAll(cacheProps);
         }
-        if(inputLimits != null) {
-            props.putAll(inputLimits.asProps());
+        if(limits != null) {
+            props.putAll(limits.asProps());
         }
         return props;
     }
@@ -135,7 +135,7 @@ public class Configuration {
                 Boolean.parseBoolean(interpolatedProps.getProperty("ucumate.persistence.sqlite.enable")),
                 interpolatedProps.getProperty("ucumate.persistence.sqlite.dbpath"),
                 CacheConfiguration.fromProps(properties),
-                InputLimits.fromProps(interpolatedProps)
+                Limits.fromProps(interpolatedProps)
                 );
     }
 
@@ -174,7 +174,7 @@ public class Configuration {
         private Boolean enableSQLitePersistence;
         private String sqliteDBPath;
         private CacheConfiguration cacheConfiguration;
-        private InputLimits inputLimits;
+        private Limits limits;
 
         public Builder withUCUMVersion(String ucumVersion) {
             this.ucumVersion = ucumVersion;
@@ -211,8 +211,8 @@ public class Configuration {
             return this;
         }
 
-        public Builder inputLimits(InputLimits inputLimits) {
-            this.inputLimits = inputLimits;
+        public Builder limits(Limits limits) {
+            this.limits = limits;
             return this;
         }
 
@@ -224,7 +224,7 @@ public class Configuration {
             value already exists. Therefore, it's necessary to merge the props here.
              */
             Configuration oldConfiguration = ConfigurationRegistry.get();
-            Configuration newConfiguration = new Configuration(ucumVersion, enablePrefixOnNonMetricUnits, enableMolMassConversion, allowAnnotAfterParens, enableSQLitePersistence, sqliteDBPath, cacheConfiguration, inputLimits);
+            Configuration newConfiguration = new Configuration(ucumVersion, enablePrefixOnNonMetricUnits, enableMolMassConversion, allowAnnotAfterParens, enableSQLitePersistence, sqliteDBPath, cacheConfiguration, limits);
             Properties merged = merge(newConfiguration.asProps(), oldConfiguration.asProps());
             return Configuration.fromProps(merged);
         }

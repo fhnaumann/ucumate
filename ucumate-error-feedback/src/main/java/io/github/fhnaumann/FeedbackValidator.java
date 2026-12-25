@@ -38,6 +38,22 @@ public class FeedbackValidator implements ValidatorService {
         };
     }
 
+    private static void addSpecialUnitErrors(UCUMExpression.Term term, List<String> errorMessages) {
+        SpecialChecker.SpecialCheckResult result = SpecialChecker.checkForSpecialUnitInTerm(term, SpecialChecker.SpecialCheckResult.NO_SPECIAL_UNIT_PRESENT);
+        if(result.isValid()) {
+            return;
+        }
+        if(result.containsDivision()) {
+            errorMessages.add(ErrorMessages.get("special_arithmetic_with_division"));
+        }
+        if(result.containsExponent()) {
+            errorMessages.add(ErrorMessages.get("special_arithmetic_with_exponent"));
+        }
+        if(result.containsOtherUnit()) {
+            errorMessages.add(ErrorMessages.get("special_arithmetic_with_other_unit"));
+        }
+    }
+
     private ValidationResult validateImpl(String input) {
         List<String> errorMessages = new ArrayList<>();
         try {
@@ -69,26 +85,20 @@ public class FeedbackValidator implements ValidatorService {
             UCUMExpression.Term term = (UCUMExpression.Term) visitor.visit(tree);
 
             if(term != null) {
-                SpecialChecker.SpecialCheckResult specialCheckResult = SpecialChecker.checkForSpecialUnitInTerm(term, new SpecialChecker.SpecialCheckResult(false, false,false));
-                if(!specialCheckResult.isValid() && specialCheckResult.containsSpecialUnit()) {
-                    if(specialCheckResult.containsDivision()) {
-                        errorMessages.add(ErrorMessages.get("special_arithmetic_with_division"));
-                    }
-                    if(specialCheckResult.containsExponent()) {
-                        errorMessages.add(ErrorMessages.get("special_arithmetic_with_exponent"));
-                    }
-                }
+                addSpecialUnitErrors(term, errorMessages);
             }
-
 
             errorMessages.addAll(visitor.getErrorMessages());
             // not all errors throw an actual exceptions, some just add an error message
             if(errorMessages.isEmpty()) {
-                return new ComplexSuccess(term);
+                /*
+                The error-tolerant grammar is ambiguous for multiple parentheses (i.e. "(5.Cel).(2.[degF])") and may lose parts
+                of the term. If it finds no error, then check the term from the normal grammar.
+                 */
+                addSpecialUnitErrors(Validator.parseByPassChecks(input, ucumVersion), errorMessages);
             }
-            else {
-                return new Failure(errorMessages);
-            }
+            // The normal validator already rejected the input, so this is always a failure even if there is no message for it.
+            return new Failure(errorMessages);
         } catch (ValidatorService.ParserException | LexerException e) {
             String analysedMessage = SyntaxMatchHelper.analyseUnitForErrorDetails(input, ucumVersion);
             if(analysedMessage != null) {

@@ -10,16 +10,19 @@ import pytest
 from ucumate import (
     UCUMService,
     CanonicalizationSuccess,
-    CanonicalizationFailedInputLimitExceeded,
+    CanonicalizationFailedLimitExceeded,
+    CanonicalizationFailedNotCalculable,
     CanonicalizationFailedParserError,
     ConversionSuccess,
     ConversionFailedBaseDimensionMismatch,
-    ConversionFailedInputLimitExceeded,
+    ConversionFailedCanonicalization,
+    ConversionFailedLimitExceeded,
     ConversionFailedParserError,
     PrintType,
-    RelationInputLimitExceeded,
+    RelationFailure,
     RelationIsCommensurable,
     RelationIsEqual,
+    RelationLimitExceeded,
     RelationNotCommensurable,
     RelationParserError,
     ValidationFailure,
@@ -140,7 +143,7 @@ class TestRelation:
         assert isinstance(result, RelationParserError)
 
 
-# ── Input limits ──────────────────────────────────────────────────────────────
+# ── Limits ────────────────────────────────────────────────────────────────────
 
 # Each exceeds one of the default limits: unit length 1000, total exponent 300, value digits 1000.
 TOO_LONG = ".".join(["m"] * 600)
@@ -148,7 +151,7 @@ TOO_LARGE_EXPONENT = "m301"
 TOO_MANY_DIGITS = "1" * 1001
 
 
-class TestInputLimits:
+class TestLimits:
     def test_validate(self, svc):
         result = svc.validate(TOO_LONG)
         assert isinstance(result, ValidationFailure)
@@ -162,7 +165,7 @@ class TestInputLimits:
     ])
     def test_canonicalize(self, svc, kwargs):
         result = svc.canonicalize(**kwargs)
-        assert isinstance(result, CanonicalizationFailedInputLimitExceeded)
+        assert isinstance(result, CanonicalizationFailedLimitExceeded)
         assert "limit" in result.reason
 
     @pytest.mark.parametrize("kwargs", [
@@ -173,20 +176,45 @@ class TestInputLimits:
     ])
     def test_convert(self, svc, kwargs):
         result = svc.convert(**kwargs)
-        assert isinstance(result, ConversionFailedInputLimitExceeded)
+        assert isinstance(result, ConversionFailedLimitExceeded)
         assert "limit" in result.reason
 
     @pytest.mark.parametrize("term", [TOO_LONG, TOO_LARGE_EXPONENT])
     def test_check_relation(self, svc, term):
         result = svc.check_relation(term, "m")
-        assert isinstance(result, RelationInputLimitExceeded)
+        assert isinstance(result, RelationLimitExceeded)
         assert "limit" in result.reason
 
     @pytest.mark.parametrize("term", [TOO_LONG, TOO_LARGE_EXPONENT])
     def test_check_commensurable(self, svc, term):
         result = svc.check_commensurable("m", term)
-        assert isinstance(result, RelationInputLimitExceeded)
+        assert isinstance(result, RelationLimitExceeded)
         assert "limit" in result.reason
+
+
+# ── Units without a result ────────────────────────────────────────────────────
+
+class TestNotCalculable:
+    @pytest.mark.parametrize("term", ["m/0", "/0", "kB", "GB"])
+    def test_canonicalize(self, svc, term):
+        result = svc.canonicalize(term)
+        assert isinstance(result, CanonicalizationFailedNotCalculable)
+        assert result.reason
+
+    @pytest.mark.parametrize("factor, from_term, to_term", [
+        ("0", "mol/l", "[pH]"),
+        ("1", "m/0", "m"),
+        ("1", "m", "0.m"),
+    ])
+    def test_convert(self, svc, factor, from_term, to_term):
+        result = svc.convert(from_term, to_term, factor=factor)
+        assert isinstance(result, ConversionFailedCanonicalization)
+
+    def test_check_relation(self, svc):
+        assert isinstance(svc.check_relation("m/0", "m"), RelationFailure)
+
+    def test_large_units_are_commensurable(self, svc):
+        assert isinstance(svc.check_commensurable("kB", "B"), RelationIsCommensurable)
 
 
 # ── Print ─────────────────────────────────────────────────────────────────────

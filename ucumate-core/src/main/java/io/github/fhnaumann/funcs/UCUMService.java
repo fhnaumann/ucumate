@@ -2,7 +2,7 @@ package io.github.fhnaumann.funcs;
 
 import io.github.fhnaumann.configuration.Configuration;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
-import io.github.fhnaumann.configuration.InputLimits;
+import io.github.fhnaumann.configuration.Limits;
 import io.github.fhnaumann.funcs.printer.Printer;
 import io.github.fhnaumann.funcs.printer.Printer.PrintType;
 import io.github.fhnaumann.model.UCUMExpression;
@@ -23,8 +23,9 @@ import java.util.ServiceLoader;
  * This includes validation, canonicalization, conversion, commensurability, and printing.
  * Each functionality is overloaded to take either a string or an already parsed input.
  * <br>
- * Inputs exceeding the {@link InputLimits} are rejected before they are processed. The limits are taken from the
- * global configuration unless they are set for this instance with {@link #setInputLimits(InputLimits)}.
+ * Inputs exceeding the {@link Limits} are rejected before they are processed, and results of special units exceeding them
+ * are rejected before they are written out. The limits are taken from the
+ * global configuration unless they are set for this instance with {@link #setLimits(Limits)}.
  *
  * @author Felix Naumann
  */
@@ -45,7 +46,7 @@ public class UCUMService implements IUCUMService {
     private ValidatorService validatorService;
     private RelationCheckerService relationCheckerService;
     private PrinterService printerService;
-    private InputLimits inputLimits;
+    private Limits limits;
 
     public UCUMService() {
         this(ConfigurationRegistry.get().getUCUMVersion());
@@ -68,12 +69,12 @@ public class UCUMService implements IUCUMService {
 
     /**
      * @param ucumVersion The UCUM version.
-     * @param inputLimits The input limits for this instance, overriding the ones in the global configuration.
-     *                    Use {@link InputLimits#unlimited()} to process any input regardless of its cost.
+     * @param limits The limits for this instance, overriding the ones in the global configuration.
+     *                    Use {@link Limits#unlimited()} to process any input regardless of its cost.
      */
-    public UCUMService(UcumVersion ucumVersion, InputLimits inputLimits) {
+    public UCUMService(UcumVersion ucumVersion, Limits limits) {
         this(ucumVersion);
-        setInputLimits(inputLimits);
+        setLimits(limits);
     }
 
     public UCUMService(UcumVersion ucumVersion, CanonicalizerService canonicalizerService, ConverterService converterService, ValidatorService validatorService, RelationCheckerService relationCheckerService, PrinterService printerService) {
@@ -92,13 +93,13 @@ public class UCUMService implements IUCUMService {
 
     @Override
     public ValidationResult validate(String input) {
-        Optional<String> exceeded = InputLimitChecker.checkUnit(input, getInputLimits());
+        Optional<String> exceeded = LimitChecker.checkUnit(input, getLimits());
         if(exceeded.isPresent()) {
             return new ValidatorService.Failure(exceeded.get());
         }
         ValidationResult result = validatorService.validate(input);
         if(result instanceof ValidatorService.Success success) {
-            exceeded = InputLimitChecker.checkTerm(success.term(), getInputLimits());
+            exceeded = LimitChecker.checkTerm(success.term(), getLimits());
             if(exceeded.isPresent()) {
                 return new ValidatorService.Failure(exceeded.get());
             }
@@ -110,30 +111,30 @@ public class UCUMService implements IUCUMService {
     @Override
     public CanonicalizationResult canonicalize(PreciseDecimal factor, UCUMExpression.Term term, PreciseDecimal substanceMolarMassCoeff) {
         Optional<String> exceeded = firstExceeded(
-                InputLimitChecker.checkValue(factor, getInputLimits()),
-                InputLimitChecker.checkValue(substanceMolarMassCoeff, getInputLimits()),
-                InputLimitChecker.checkTerm(term, getInputLimits())
+                LimitChecker.checkValue(factor, getLimits()),
+                LimitChecker.checkValue(substanceMolarMassCoeff, getLimits()),
+                LimitChecker.checkTerm(term, getLimits())
         );
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
-        return canonicalizerService.canonicalize(factor, term, substanceMolarMassCoeff);
+        return LimitsContext.callWith(getLimits(), () -> canonicalizerService.canonicalize(factor, term, substanceMolarMassCoeff));
     }
 
     @Override
     public CanonicalizationResult canonicalize(String factor, UCUMExpression.Term term) {
-        Optional<String> exceeded = InputLimitChecker.checkValue(factor, getInputLimits());
+        Optional<String> exceeded = LimitChecker.checkValue(factor, getLimits());
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
         return IUCUMService.super.canonicalize(factor, term);
     }
 
     @Override
     public CanonicalizationResult canonicalize(String factor, String term) {
-        Optional<String> exceeded = InputLimitChecker.checkValue(factor, getInputLimits());
+        Optional<String> exceeded = LimitChecker.checkValue(factor, getLimits());
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
         return IUCUMService.super.canonicalize(factor, term);
     }
@@ -141,22 +142,22 @@ public class UCUMService implements IUCUMService {
     @Override
     public ConversionResult convert(PreciseDecimal factor, UCUMExpression.Term from, UCUMExpression.Term to, PreciseDecimal substanceMolMassCoeff) {
         Optional<String> exceeded = firstExceeded(
-                InputLimitChecker.checkValue(factor, getInputLimits()),
-                InputLimitChecker.checkValue(substanceMolMassCoeff, getInputLimits()),
-                InputLimitChecker.checkTerm(from, getInputLimits()),
-                InputLimitChecker.checkTerm(to, getInputLimits())
+                LimitChecker.checkValue(factor, getLimits()),
+                LimitChecker.checkValue(substanceMolMassCoeff, getLimits()),
+                LimitChecker.checkTerm(from, getLimits()),
+                LimitChecker.checkTerm(to, getLimits())
         );
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
-        return converterService.convert(factor, from, to, substanceMolMassCoeff);
+        return LimitsContext.callWith(getLimits(), () -> converterService.convert(factor, from, to, substanceMolMassCoeff));
     }
 
     @Override
     public ConversionResult convert(String factor, String from, String to) {
-        Optional<String> exceeded = InputLimitChecker.checkValue(factor, getInputLimits());
+        Optional<String> exceeded = LimitChecker.checkValue(factor, getLimits());
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
         return IUCUMService.super.convert(factor, from, to);
     }
@@ -164,11 +165,11 @@ public class UCUMService implements IUCUMService {
     @Override
     public ConversionResult convert(String factor, String from, String to, String substanceMolMassCoeff) {
         Optional<String> exceeded = firstExceeded(
-                InputLimitChecker.checkValue(factor, getInputLimits()),
-                InputLimitChecker.checkValue(substanceMolMassCoeff, getInputLimits())
+                LimitChecker.checkValue(factor, getLimits()),
+                LimitChecker.checkValue(substanceMolMassCoeff, getLimits())
         );
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
         return IUCUMService.super.convert(factor, from, to, substanceMolMassCoeff);
     }
@@ -181,37 +182,37 @@ public class UCUMService implements IUCUMService {
     @Override
     public RelationCheckerService.RelationResult checkRelation(UCUMExpression.Term term1, UCUMExpression.Term term2) {
         Optional<String> exceeded = firstExceeded(
-                InputLimitChecker.checkTerm(term1, getInputLimits()),
-                InputLimitChecker.checkTerm(term2, getInputLimits())
+                LimitChecker.checkTerm(term1, getLimits()),
+                LimitChecker.checkTerm(term2, getLimits())
         );
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
-        return relationCheckerService.checkRelation(term1, term2);
+        return LimitsContext.callWith(getLimits(), () -> relationCheckerService.checkRelation(term1, term2));
     }
 
     @Override
     public RelationCheckerService.CommensurableResult checkCommensurable(UCUMExpression.Term term1, UCUMExpression.Term term2) {
         Optional<String> exceeded = firstExceeded(
-                InputLimitChecker.checkTerm(term1, getInputLimits()),
-                InputLimitChecker.checkTerm(term2, getInputLimits())
+                LimitChecker.checkTerm(term1, getLimits()),
+                LimitChecker.checkTerm(term2, getLimits())
         );
         if(exceeded.isPresent()) {
-            return new InputLimitExceeded(exceeded.get());
+            return new LimitExceeded(exceeded.get());
         }
-        return relationCheckerService.checkCommensurable(term1, term2);
+        return LimitsContext.callWith(getLimits(), () -> relationCheckerService.checkCommensurable(term1, term2));
     }
 
     @Override
     public UCUMExpression.Term parseOrError(String input) {
-        Optional<String> exceeded = InputLimitChecker.checkUnit(input, getInputLimits());
+        Optional<String> exceeded = LimitChecker.checkUnit(input, getLimits());
         if(exceeded.isPresent()) {
-            throw new InputLimitExceededException(exceeded.get());
+            throw new LimitExceededException(exceeded.get());
         }
         UCUMExpression.Term term = staticParseOrError(input, validatorService);
-        exceeded = InputLimitChecker.checkTerm(term, getInputLimits());
+        exceeded = LimitChecker.checkTerm(term, getLimits());
         if(exceeded.isPresent()) {
-            throw new InputLimitExceededException(exceeded.get());
+            throw new LimitExceededException(exceeded.get());
         }
         return term;
     }
@@ -227,19 +228,19 @@ public class UCUMService implements IUCUMService {
     }
 
     /**
-     * @return The input limits of this instance, or the ones of the global configuration if none are set.
+     * @return The limits of this instance, or the ones of the global configuration if none are set.
      */
-    public InputLimits getInputLimits() {
-        return inputLimits != null ? inputLimits : ConfigurationRegistry.get().getInputLimits();
+    public Limits getLimits() {
+        return limits != null ? limits : ConfigurationRegistry.get().getLimits();
     }
 
     /**
-     * Sets the input limits for this instance, overriding the ones in the global configuration.
-     * @param inputLimits The input limits, {@link InputLimits#unlimited()} to process any input regardless of its cost,
+     * Sets the limits for this instance, overriding the ones in the global configuration.
+     * @param limits The limits, {@link Limits#unlimited()} to process any input regardless of its cost,
      *                    or null to use the ones in the global configuration again.
      */
-    public void setInputLimits(InputLimits inputLimits) {
-        this.inputLimits = inputLimits;
+    public void setLimits(Limits limits) {
+        this.limits = limits;
     }
 
     public static UCUMExpression.Term staticParseOrError(String input, ValidatorService validatorService) {
