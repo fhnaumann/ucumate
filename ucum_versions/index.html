@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851548389474">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851554604891">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851548389474" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851554604891" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851548389474" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851554604891" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851548389474" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851548389474" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851554604891" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851554604891" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -189,6 +189,51 @@ UCUMService service2_1 = new UCUMService(&quot;2.1&quot;);
 UCUMService service2_2 = new UCUMService(&quot;2.2&quot;);
 UCUMService service2_3 = new UCUMService(&quot;2.3&quot;);</code></pre>
 </doc-codeblock></div>
+<p>The version of a service can&#x27;t be changed. Services with different versions don&#x27;t influence each other and can be used by
+several threads at the same time.</p>
+<h2 id="using-parsed-terms-with-several-versions">Using parsed terms with several versions</h2>
+<p>A parsed term contains the unit definitions of the version it was parsed with. If a service gets a term with a unit that is
+defined differently in its own version, it throws an <code translate="no" v-pre>IllegalArgumentException</code>. Pass strings to use the same input with
+several versions:</p>
+<div id="using-parsed-terms-with-several-versions-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-java"><code v-pre class="language-java">UCUMService service2_2 = new UCUMService(&quot;2.2&quot;);
+UCUMService service2_3 = new UCUMService(&quot;2.3&quot;);
+
+UCUMExpression.Term from = service2_3.parseOrError(&quot;ph&quot;);
+UCUMExpression.Term to = service2_3.parseOrError(&quot;lx&quot;);
+
+service2_2.convert(service2_3.print(from), service2_3.print(to)); // instead of service2_2.convert(from, to)</code></pre>
+</doc-codeblock></div>
+<p>Passing strings doesn&#x27;t work for every unit:</p>
+<ul>
+<li>
+<p><strong>Units that only exist in some versions:</strong> a string is invalid in versions that don&#x27;t have the unit. For example, <code translate="no" v-pre>Torr</code> is
+only valid in 2.2 and <code translate="no" v-pre>[Torr]</code> only in 2.3.</p>
+</li>
+<li>
+<p><strong>Units with a changed definition:</strong> the string is valid, but it stands for a different amount. For example, <code translate="no" v-pre>1 ph</code> is
+10⁻⁴ lx in 2.2 and 10⁴ lx in 2.3.</p>
+</li>
+</ul>
+<div class="flex mb-6">
+    <div class="shrink-0 w-1.5 rounded-tl-lg rounded-bl-lg bg-callout-info"></div>
+    <div class="flex w-full py-4 border border-l-0 rounded-tr-lg rounded-br-lg doc-callout bg-callout-base-bg border-callout-base-border" role="alert">
+        <div class="flex items-center ml-4 h-7">
+            <svg xmlns="http://www.w3.org/2000/svg" class="block text-callout-info" width="22" height="22" viewBox="0 0 24 24" role="presentation">
+                <g fill="currentColor"><g>
+                    <path d="M12 1C5.93 1 1 5.93 1 12s4.93 11 11 11 11-4.93 11-11S18.07 1 12 1zm0 20c-4.96 0-9-4.04-9-9s4.04-9 9-9 9 4.04 9 9-4.04 9-9 9z"></path>
+                    <path d="M12 11c-.55 0-1 .45-1 1v4c0 .55.45 1 1 1s1-.45 1-1v-4c0-.55-.45-1-1-1zM12.01 7c-.56 0-1 .45-1 1s.45 1 1 1 1-.45 1-1-.45-1-1-1z"></path>
+                    <path fill="none" d="M0 0h24v24H0z"></path>
+                </g></g>
+            </svg>
+        </div>
+        <div class="pr-5 ml-3 w-full">
+            <h5>Transferring Units between Versions</h5>
+<p>Currently, <code translate="no" v-pre>ucumate</code> can&#x27;t transfer units from one UCUM version to another.
+Please <a href="https://github.com/fhnaumann/ucumate/issues/new" class="outbound" target="_blank"><span>get in contact</span><svg xmlns="http://www.w3.org/2000/svg" class="retype-outbound-trigger docs-icon ml-1" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><g fill="currentColor"><path d="M15.5 2.25a.75.75 0 0 1 .75-.75h5.5a.75.75 0 0 1 .75.75v5.5a.75.75 0 0 1-1.5 0V4.06l-6.22 6.22a.75.75 0 1 1-1.06-1.06L19.94 3h-3.69a.75.75 0 0 1-.75-.75Z"/><path d="M2.5 4.25c0-.966.784-1.75 1.75-1.75h8.5a.75.75 0 0 1 0 1.5h-8.5a.25.25 0 0 0-.25.25v15.5c0 .138.112.25.25.25h15.5a.25.25 0 0 0 .25-.25v-8.5a.75.75 0 0 1 1.5 0v8.5a1.75 1.75 0 0 1-1.75 1.75H4.25a1.75 1.75 0 0 1-1.75-1.75V4.25Z"/></g></svg></a> if you need this.</p>
+        </div>
+    </div>
+</div>
 <h2 id="staying-on-ucum-22">Staying on UCUM 2.2</h2>
 <p>Up to ucumate 2.0.0 the default version was <code translate="no" v-pre>2.2</code>. UCUM 2.3 corrects several unit definitions, so some results differ
 between the two versions (see below). To keep the old results, set the version explicitly:</p>
@@ -325,6 +370,21 @@ so with 2.3 only <code translate="no" v-pre>[Torr]</code> is valid and plain <co
 <li><strong>2.3:</strong> the binary prefixes (<code translate="no" v-pre>Ki</code>, <code translate="no" v-pre>Mi</code>, <code translate="no" v-pre>Gi</code>, <code translate="no" v-pre>Ti</code>) are moved to the start of the file, next to the other prefixes.
 The definitions themselves are unchanged.</li>
 </ul>
+<div id="retype-backlinks">
+    <h2>See also</h2>
+<div class="card-compact-group">
+<div class="card-compact-container">
+    <a href="/ucumate/migration/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Migrating from 2.x to 3.0</span>
+            </div>
+            <p class="card-compact-description">In 2.x, all services shared the same state. Creating a UCUMService for one UCUM version also changed the version of the existing ones, so they could return wrong results.</p>
+        </div>
+    </a>
+</div>
+</div>
+</div>
 
                 
                 <!-- Required only on API pages -->

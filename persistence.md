@@ -41,15 +41,33 @@ If you want to use a different database option, leave the SQLite provider disabl
 
 ```java
 // Make sure you added the ucumate-persistence dependency and the PostgreSQL driver
-Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+// Any DataSource works, i.e. the one your application already has
+DataSource dataSource = ConnectionPoolFactory.getOrCreate(jdbcUrl, username, password);
 // null uses the default table names, the tables are created if they do not exist
-PersistenceRegistry.register("postgres", new PostgresPersistenceProvider(connection, null, null));
+PersistenceRegistry.register("postgres", new PostgresPersistenceProvider(dataSource, null, null));
 // now any reads or writes will happen to the postgres db
 ```
+
+A connection is borrowed from the `DataSource` for every read and write. Use a connection pool, otherwise a new connection is
+opened every time. The `DataSource` is not closed when the provider is replaced or unregistered.
 
 The library will write any encountered code
 into the provided storage. On read, it first looks through the cache (if enabled) and only if it can't find it in the cache, it will query
 the data storage for it. If it's not in there yet, then it will be calculated once and stored both in cache (if enabled)
 and in the data storage.
+
+### Updating ucumate
+
+The stored values are only a cache. If the tables were written by a ucumate version with another storage format, then they are
+**dropped and created again** when the provider is registered (the documents are deleted in MongoDB). This also applies to custom
+table names. The values are calculated again when they are needed.
+
+* The database user has to be allowed to create and drop these tables.
+* Don't store anything else in these tables.
+* Don't use the same tables with different ucumate versions at the same time.
+
+Services with different UCUM versions can use the same tables.
+
+### Custom Providers
 
 You can also add your own persistence provider by implementing `PersistenceProvider` and registering it using `PersistenceRegistry#register`.

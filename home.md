@@ -7,6 +7,8 @@ for special units.
 
 An [online demo](https://virtuous-respect-production.up.railway.app/) is also available.
 
+If you are upgrading from 2.x, read the [migration guide](migration.md).
+
 You will need the core implementation. This library requires Java 21 to run.
 
 ```xml

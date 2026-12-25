@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851548389474">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851554604891">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851548389474" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851554604891" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851548389474" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851554604891" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851548389474" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851548389474" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851554604891" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851554604891" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -204,15 +204,29 @@ ucumate.persistence.sqlite.dbpath=${user.dir}/ucumate.db</code></pre>
 <code translate="no" v-pre>PersistenceRegistry#register</code>.</p>
 <div id="other-databases-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-java"><code v-pre class="language-java">// Make sure you added the ucumate-persistence dependency and the PostgreSQL driver
-Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+// Any DataSource works, i.e. the one your application already has
+DataSource dataSource = ConnectionPoolFactory.getOrCreate(jdbcUrl, username, password);
 // null uses the default table names, the tables are created if they do not exist
-PersistenceRegistry.register(&quot;postgres&quot;, new PostgresPersistenceProvider(connection, null, null));
+PersistenceRegistry.register(&quot;postgres&quot;, new PostgresPersistenceProvider(dataSource, null, null));
 // now any reads or writes will happen to the postgres db</code></pre>
 </doc-codeblock></div>
+<p>A connection is borrowed from the <code translate="no" v-pre>DataSource</code> for every read and write. Use a connection pool, otherwise a new connection is
+opened every time. The <code translate="no" v-pre>DataSource</code> is not closed when the provider is replaced or unregistered.</p>
 <p>The library will write any encountered code
 into the provided storage. On read, it first looks through the cache (if enabled) and only if it can&#x27;t find it in the cache, it will query
 the data storage for it. If it&#x27;s not in there yet, then it will be calculated once and stored both in cache (if enabled)
 and in the data storage.</p>
+<h3 id="updating-ucumate">Updating ucumate</h3>
+<p>The stored values are only a cache. If the tables were written by a ucumate version with another storage format, then they are
+<strong>dropped and created again</strong> when the provider is registered (the documents are deleted in MongoDB). This also applies to custom
+table names. The values are calculated again when they are needed.</p>
+<ul>
+<li>The database user has to be allowed to create and drop these tables.</li>
+<li>Don&#x27;t store anything else in these tables.</li>
+<li>Don&#x27;t use the same tables with different ucumate versions at the same time.</li>
+</ul>
+<p>Services with different UCUM versions can use the same tables.</p>
+<h3 id="custom-providers">Custom Providers</h3>
 <p>You can also add your own persistence provider by implementing <code translate="no" v-pre>PersistenceProvider</code> and registering it using <code translate="no" v-pre>PersistenceRegistry#register</code>.</p>
 <div id="retype-backlinks">
     <h2>See also</h2>
@@ -234,6 +248,16 @@ and in the data storage.</p>
                 <span class="card-compact-title">Core Functionality</span>
             </div>
             <p class="card-compact-description">The ucumate library has these core features:</p>
+        </div>
+    </a>
+</div>
+<div class="card-compact-container">
+    <a href="/ucumate/migration/" class="group card-compact no-link">
+        <div class="card-compact-body">
+            <div class="card-compact-header">
+                <span class="card-compact-title">Migrating from 2.x to 3.0</span>
+            </div>
+            <p class="card-compact-description">In 2.x, all services shared the same state. Creating a UCUMService for one UCUM version also changed the version of the existing ones, so they could return wrong results.</p>
         </div>
     </a>
 </div>
