@@ -33,6 +33,9 @@ public class PersistenceRegistry implements PersistenceProvider {
 
     private static final String CACHE_SETTINGS_PROPERTY_FILE_NAME = "ucumate_fallback.properties";
 
+    private static final String SQLITE_PROVIDER_NAME = "sqlite";
+    private static final String SQLITE_PROVIDER_CLASS_NAME = "io.github.fhnaumann.providers.SQLitePersistenceProvider";
+
     private static InMemoryPersistenceProvider cache;
     private static final Map<String, PersistenceProvider> additionalProviders = new HashMap<>();
 
@@ -91,14 +94,27 @@ public class PersistenceRegistry implements PersistenceProvider {
     /**
      * Register a new PersistenceProvider. Call this if you want to add your own custom storage.
      * Some common existing PersistenceProviders are provided in the ucumate-persistence module.
+     * <br>
+     * If the SQLite provider is registered (i.e. with <code>ucumate.persistence.sqlite.enable=true</code>), then it is
+     * replaced by the new provider and closed.
      * @param name The unique name of the persistence provider.
      * @param provider The provider instance.
      */
     public static void register(String name, PersistenceProvider provider) {
-        if(!"sqlite".equals(name)) {
-            logger.debug("Removed SQLite persistence provider because {} is being registered", provider.getClass().getSimpleName());
-            additionalProviders.remove("sqlite");
+        if(!SQLITE_PROVIDER_NAME.equals(name)) {
+            PersistenceProvider sqliteProvider = additionalProviders.remove(SQLITE_PROVIDER_NAME);
+            if(sqliteProvider != null) {
+                logger.debug("Removed SQLite persistence provider because {} is being registered", provider.getClass().getSimpleName());
+                // the same instance may just be registered under a different name
+                if(sqliteProvider != provider) {
+                    sqliteProvider.close();
+                }
+            }
         }
+        addProvider(name, provider);
+    }
+
+    private static void addProvider(String name, PersistenceProvider provider) {
         PersistenceProvider old = additionalProviders.get(name);
         if(old != null) {
             old.close();
@@ -150,10 +166,12 @@ public class PersistenceRegistry implements PersistenceProvider {
     public static void searchSPI() {
         if(ConfigurationRegistry.get().isEnableSQLitePersistence()) {
             ServiceLoader.load(PersistenceProvider.class).forEach(persistenceProvider -> {
-                String name = persistenceProvider.getClass().getSimpleName();
+                boolean isSQLite = SQLITE_PROVIDER_CLASS_NAME.equals(persistenceProvider.getClass().getName());
+                String name = isSQLite ? SQLITE_PROVIDER_NAME : persistenceProvider.getClass().getSimpleName();
                 // only overwrite if not already exists
                 if(additionalProviders.get(name) == null) {
-                    register(name, persistenceProvider);
+                    // don't use register, discovered providers should not replace each other depending on their order
+                    addProvider(name, persistenceProvider);
                 }
             });
         }
