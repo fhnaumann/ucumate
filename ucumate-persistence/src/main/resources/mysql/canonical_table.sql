@@ -1,4 +1,4 @@
-CREATE TABLE IF NOT EXISTS ucumate_canonical (
+CREATE TABLE IF NOT EXISTS ${table} (
     `unit_key` VARCHAR(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin PRIMARY KEY,
     `magnitude` TEXT NOT NULL,
     `cfPrefix` TEXT NOT NULL,

@@ -49,10 +49,14 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public abstract String getCanonicalUpsertQuery();
     public abstract String getValidateUpsertQuery();
 
-    protected void executeSQLFile(String path) {
+    /**
+     * @param path The SQL file on the classpath.
+     * @param tableName Replaces every <code>${table}</code> in the SQL file.
+     */
+    protected void executeSQLFile(String path, String tableName) {
         try (InputStream input = getClass().getClassLoader().getResourceAsStream(path)) {
             if (input == null) throw new IllegalStateException("Missing SQL file: " + path);
-            String sql = new String(input.readAllBytes(), StandardCharsets.UTF_8);
+            String sql = new String(input.readAllBytes(), StandardCharsets.UTF_8).replace("${table}", tableName);
             try (Statement stmt = connection.createStatement()) {
                 stmt.execute(sql);
             }
@@ -162,7 +166,7 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public Map<ValKey, Validator.ValidationResult> getAllValidated() {
         Map<ValKey, Validator.ValidationResult> resultMap = new HashMap<>();
 
-        String sql = "SELECT unit_key, valid FROM ucumate_validate";
+        String sql = "SELECT unit_key, valid FROM " + validateTableName;
 
         try (PreparedStatement stmt = connection.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
@@ -199,7 +203,7 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public Map<CanonKey, Canonicalizer.CanonicalStepResult> getAllCanonical() {
         Map<CanonKey, Canonicalizer.CanonicalStepResult> resultMap = new HashMap<>();
 
-        String sql = "SELECT * FROM ucumate_canonical";
+        String sql = "SELECT * FROM " + canonicalTableName;
 
         try (PreparedStatement stmt = connection.prepareStatement(sql);
              ResultSet rs = stmt.executeQuery()) {
