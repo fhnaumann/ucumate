@@ -25,6 +25,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.within;
 
 /**
  * The services have to use the definitions of their own UCUM version, regardless of the configured one.
@@ -64,6 +65,20 @@ public class VersionIsolationTest {
         Converter converter = new Converter(version, new Printer(), new Validator(version));
 
         assertThat(converter.convert(from, to)).isEqualTo(new ConverterService.Success(new PreciseDecimal(expected)));
+    }
+
+    @ParameterizedTest(name = "{0} configured, {1}: 1 rad -> {2} %[slope]")
+    @CsvSource({
+            // the only special unit that changed, its function is not covered by the EssenceDefinitionsTest
+            "V2_3, V2_2, 92.6216",
+            "V2_2, V2_3, 155.7408",
+    })
+    public void special_functions_use_their_own_version(UcumVersion configured, UcumVersion version, double expected) {
+        configure(configured);
+        Converter converter = new Converter(version, new Printer(), new Validator(version));
+
+        assertThat(converter.convert("rad", "%[slope]")).isInstanceOfSatisfying(ConverterService.Success.class,
+                success -> assertThat(Double.parseDouble(success.conversionFactor().toString())).isCloseTo(expected, within(0.0001)));
     }
 
     @Test
