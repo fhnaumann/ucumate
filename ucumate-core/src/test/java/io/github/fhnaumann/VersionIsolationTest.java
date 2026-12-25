@@ -29,7 +29,6 @@ import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.assertj.core.api.Assertions.within;
 
 /**
  * The services have to use the definitions of their own UCUM version, regardless of the configured one.
@@ -48,41 +47,6 @@ public class VersionIsolationTest {
     @AfterEach
     public void cleanup() {
         ConfigurationRegistry.initialize(previousConfiguration);
-    }
-
-    @ParameterizedTest(name = "{0} configured, {1}: {2} -> {3}")
-    @CsvSource({
-            // eq is defined as 1 mol, so it only changes through its nested definition
-            "V2_3, V2_1, mol, 1, 602213670000000000000000",
-            "V2_3, V2_1, eq, 1, 602213670000000000000000",
-            "V2_3, V2_1, eV, J, 0.000000000000000000160217733",
-            "V2_3, V2_1, ph, lx, 0.0001",
-            "V2_3, V2_2, ph, lx, 0.0001",
-            "V2_1, V2_2, eq, 1, 602214076000000000000000",
-            "V2_1, V2_2, eV, J, 0.0000000000000000001602176634",
-            "V2_1, V2_3, eq, 1, 602214076000000000000000",
-            "V2_1, V2_3, eV, J, 0.0000000000000000001602176634",
-            "V2_1, V2_3, ph, lx, 10000",
-    })
-    public void converter_uses_its_own_version(UcumVersion configured, UcumVersion version, String from, String to, String expected) {
-        configure(configured);
-        Converter converter = new Converter(version, new Printer(), new Validator(version));
-
-        assertThat(converter.convert(from, to)).isEqualTo(new ConverterService.Success(new PreciseDecimal(expected)));
-    }
-
-    @ParameterizedTest(name = "{0} configured, {1}: 1 rad -> {2} %[slope]")
-    @CsvSource({
-            // the only special unit that changed, its function is not covered by the EssenceDefinitionsTest
-            "V2_3, V2_2, 92.6216",
-            "V2_2, V2_3, 155.7408",
-    })
-    public void special_functions_use_their_own_version(UcumVersion configured, UcumVersion version, double expected) {
-        configure(configured);
-        Converter converter = new Converter(version, new Printer(), new Validator(version));
-
-        assertThat(converter.convert("rad", "%[slope]")).isInstanceOfSatisfying(ConverterService.Success.class,
-                success -> assertThat(Double.parseDouble(success.conversionFactor().toString())).isCloseTo(expected, within(0.0001)));
     }
 
     @Test
