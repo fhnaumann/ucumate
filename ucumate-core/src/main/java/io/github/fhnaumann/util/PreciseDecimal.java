@@ -86,7 +86,7 @@ public class PreciseDecimal {
         // Check if the number is negative; ignore the leading '-' for parsing the digit counts.
         boolean isNegative = s.startsWith("-");
         String abs = isNegative ? s.substring(1) : s;
-        s = s.replaceFirst("^0+", ""); // remove leading 0s
+        s = s.replaceFirst("^0+(?=\\d)", ""); // remove leading 0s, but keep the last one (i.e. "0.5" or "0e3")
         if(s.isEmpty()) {
             s = "0"; // If removing leading 0s results in an empty string, then that means it was exactly the number 0
         }

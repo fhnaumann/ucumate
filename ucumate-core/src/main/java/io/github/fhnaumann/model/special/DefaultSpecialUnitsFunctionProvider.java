@@ -70,26 +70,39 @@ public class DefaultSpecialUnitsFunctionProvider implements SpecialUnitsFunction
 
     private static ConversionFunction negLogAnd10NegX() {
         return of(
-            number -> number != 0 ? -Math.log10(number) : 0,
+            number -> -Math.log10(number),
             number -> Math.pow(10, -number)
         );
     }
 
     private static ConversionFunction homeopathicPotency(double  basis) {
         return of(
-            number -> number != 0 ? (-Math.log(number) / Math.log(basis)) : 0,
+            number -> -Math.log(number) / Math.log(basis),
             number -> Math.pow(basis, -number)
         );
+    }
+
+    private static PreciseDecimal apply(DoubleUnaryOperator function, PreciseDecimal value, boolean undefinedIfNotPositive) {
+        double input = value.getValue().doubleValue();
+        double result = function.applyAsDouble(input);
+        if(Double.isFinite(result)) {
+            return PreciseDecimal.fromDoubleFixedScale(result);
+        }
+        boolean undefined = undefinedIfNotPositive && Double.isFinite(input) && value.getValue().signum() <= 0;
+        throw new ArithmeticException(undefined
+                ? "The special unit is not defined for this value."
+                : "The value is outside the range of a double. The exact math module supports a larger range.");
     }
 
     private static ConversionFunction of(DoubleUnaryOperator fromCanonical, DoubleUnaryOperator toCanonical) {
         return new ConversionFunction() {
             @Override public PreciseDecimal fromCanonical(PreciseDecimal value) {
-                return PreciseDecimal.fromDoubleFixedScale(fromCanonical.applyAsDouble(value.getValue().doubleValue()));
+                // logarithms and the square root are not defined for 0 and/or negative values
+                return apply(fromCanonical, value, true);
             }
 
             @Override public PreciseDecimal toCanonical(PreciseDecimal value) {
-                return PreciseDecimal.fromDoubleFixedScale(toCanonical.applyAsDouble(value.getValue().doubleValue()));
+                return apply(toCanonical, value, false);
             }
         };
     }

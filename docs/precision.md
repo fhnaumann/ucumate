@@ -36,7 +36,9 @@ results keep their significant digits and are not rounded to 0 just because they
 can be changed with the system property `ucumate.precision.unlimitedScale`.
 * **Special units** (i.e. `Cel` or `[pH]`) are calculated with `double` by default, so only about 15 digits are reliable. For
 example, `37 Cel` is `98.59999999999997 [degF]`. Results that are too small for a `double` (below about `1e-324`)
-are rounded to 0. Use the [exact math module](exact_math.md) if you need more.
+are rounded to 0 and results that are too large (above about `1e308`) are a failure. Use the
+[exact math module](exact_math.md) if you need more.
+* **Undefined results** (i.e. `0 mol/l` in `[pH]` or a division by zero) are always a failure (`NotCalculable`).
 
 ## Definitions
 

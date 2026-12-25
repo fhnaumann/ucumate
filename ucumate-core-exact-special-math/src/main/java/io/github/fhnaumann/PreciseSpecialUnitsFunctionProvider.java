@@ -67,14 +67,14 @@ public class PreciseSpecialUnitsFunctionProvider implements SpecialUnitsFunction
 
     private static ConversionFunction negLogAnd10NegX() {
         return ofBigDecimal(
-                bigDecimal -> bigDecimal.compareTo(BigDecimal.ZERO) != 0 ? BigDecimalMath.log10(bigDecimal, mathContext).negate(mathContext) : BigDecimal.ZERO,
+                bigDecimal -> BigDecimalMath.log10(bigDecimal, mathContext).negate(mathContext),
                 bigDecimal -> BigDecimalMath.pow(BigDecimal.TEN, bigDecimal.negate(mathContext), mathContext)
         );
     }
 
     private static ConversionFunction homeopathicPotency(String basis) {
         return ofBigDecimal(
-                bigDecimal -> bigDecimal.compareTo(BigDecimal.ZERO) != 0 ? (BigDecimalMath.log(bigDecimal, mathContext).negate(mathContext).divide(BigDecimalMath.log(new BigDecimal(basis), mathContext), mathContext)) : BigDecimal.ZERO,
+                bigDecimal -> BigDecimalMath.log(bigDecimal, mathContext).negate(mathContext).divide(BigDecimalMath.log(new BigDecimal(basis), mathContext), mathContext),
                 bigDecimal -> BigDecimalMath.pow(new BigDecimal(basis), bigDecimal.negate(mathContext), mathContext)
         );
     }
@@ -83,14 +83,23 @@ public class PreciseSpecialUnitsFunctionProvider implements SpecialUnitsFunction
         return Map.copyOf(funcs);
     }
 
+    /**
+     * Keeps the scientific notation, because writing out all digits of a huge result (i.e. for <code>GB</code>) would exceed
+     * the memory. The caller checks the number of digits.
+     */
+    private static PreciseDecimal toPreciseDecimal(BigDecimal result) {
+        // big-math may return a 0 with a large exponent (i.e. 0E+201), which would count as a number with many digits
+        return result.signum() == 0 ? PreciseDecimal.ZERO : new PreciseDecimal(result.toString());
+    }
+
     private static ConversionFunction ofBigDecimal(UnaryOperator<BigDecimal> fromCanonical, UnaryOperator<BigDecimal> toCanonical) {
         return new ConversionFunction() {
             @Override public PreciseDecimal fromCanonical(PreciseDecimal value) {
-                return new PreciseDecimal(fromCanonical.apply(value.getValue()).toPlainString());
+                return toPreciseDecimal(fromCanonical.apply(value.getValue()));
             }
 
             @Override public PreciseDecimal toCanonical(PreciseDecimal value) {
-                return new PreciseDecimal(toCanonical.apply(value.getValue()).toPlainString());
+                return toPreciseDecimal(toCanonical.apply(value.getValue()));
             }
         };
     }

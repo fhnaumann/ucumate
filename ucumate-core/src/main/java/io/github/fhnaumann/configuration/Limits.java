@@ -3,8 +3,8 @@ package io.github.fhnaumann.configuration;
 import java.util.Properties;
 
 /**
- * Upper bounds for inputs that are processed by {@link io.github.fhnaumann.funcs.UCUMService}. Inputs exceeding them
- * are rejected with a failure result instead of being processed. This protects callers that process untrusted input
+ * Upper bounds for the inputs and results of {@link io.github.fhnaumann.funcs.UCUMService}. If they are exceeded, then a
+ * failure result is returned. This protects callers that process untrusted input
  * (i.e. a validation server) from inputs that cause unbounded computation time or a {@link StackOverflowError}.
  * <br>
  * The defaults are far above anything found in real-world UCUM codes. Use {@link #unlimited()} or set
@@ -18,6 +18,9 @@ import java.util.Properties;
  *                         exponent counts as 1. I.e. <code>10*-3.m2/s</code> has a total exponent of 6.
  * @param maxValueDigits The maximum number of digits of a numeric value (the conversion/canonicalization factor and the
  *                       molar mass coefficient), when written without scientific notation. I.e. <code>5e3</code> has 4 digits.
+ *                       The size of values that are calculated for special units is limited as well, because they can be
+ *                       huge even if the input is small. I.e. <code>1 kB</code> is <code>10^1000</code>, which has 1001 digits.
+ *                       Their decimal places are not counted.
  * @author Felix Naumann
  */
 public record Limits(boolean enable, int maxUnitLength, int maxTotalExponent, int maxValueDigits) {
@@ -31,7 +34,7 @@ public record Limits(boolean enable, int maxUnitLength, int maxTotalExponent, in
     }
 
     /**
-     * @return Limits that are never enforced. This is the behaviour of ucumate before the limits were introduced.
+     * @return Limits that are never enforced.
      */
     public static Limits unlimited() {
         return new Limits(false, Integer.MAX_VALUE, Integer.MAX_VALUE, Integer.MAX_VALUE);

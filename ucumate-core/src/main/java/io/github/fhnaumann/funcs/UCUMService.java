@@ -23,7 +23,8 @@ import java.util.ServiceLoader;
  * This includes validation, canonicalization, conversion, commensurability, and printing.
  * Each functionality is overloaded to take either a string or an already parsed input.
  * <br>
- * Inputs exceeding the {@link Limits} are rejected before they are processed. The limits are taken from the
+ * Inputs exceeding the {@link Limits} are rejected before they are processed, and results of special units exceeding them
+ * are rejected before they are written out. The limits are taken from the
  * global configuration unless they are set for this instance with {@link #setLimits(Limits)}.
  *
  * @author Felix Naumann
@@ -68,7 +69,7 @@ public class UCUMService implements IUCUMService {
 
     /**
      * @param ucumVersion The UCUM version.
-     * @param limits The input limits for this instance, overriding the ones in the global configuration.
+     * @param limits The limits for this instance, overriding the ones in the global configuration.
      *                    Use {@link Limits#unlimited()} to process any input regardless of its cost.
      */
     public UCUMService(UcumVersion ucumVersion, Limits limits) {
@@ -117,7 +118,7 @@ public class UCUMService implements IUCUMService {
         if(exceeded.isPresent()) {
             return new LimitExceeded(exceeded.get());
         }
-        return canonicalizerService.canonicalize(factor, term, substanceMolarMassCoeff);
+        return LimitsContext.callWith(getLimits(), () -> canonicalizerService.canonicalize(factor, term, substanceMolarMassCoeff));
     }
 
     @Override
@@ -149,7 +150,7 @@ public class UCUMService implements IUCUMService {
         if(exceeded.isPresent()) {
             return new LimitExceeded(exceeded.get());
         }
-        return converterService.convert(factor, from, to, substanceMolMassCoeff);
+        return LimitsContext.callWith(getLimits(), () -> converterService.convert(factor, from, to, substanceMolMassCoeff));
     }
 
     @Override
@@ -187,7 +188,7 @@ public class UCUMService implements IUCUMService {
         if(exceeded.isPresent()) {
             return new LimitExceeded(exceeded.get());
         }
-        return relationCheckerService.checkRelation(term1, term2);
+        return LimitsContext.callWith(getLimits(), () -> relationCheckerService.checkRelation(term1, term2));
     }
 
     @Override
@@ -199,7 +200,7 @@ public class UCUMService implements IUCUMService {
         if(exceeded.isPresent()) {
             return new LimitExceeded(exceeded.get());
         }
-        return relationCheckerService.checkCommensurable(term1, term2);
+        return LimitsContext.callWith(getLimits(), () -> relationCheckerService.checkCommensurable(term1, term2));
     }
 
     @Override
@@ -227,15 +228,15 @@ public class UCUMService implements IUCUMService {
     }
 
     /**
-     * @return The input limits of this instance, or the ones of the global configuration if none are set.
+     * @return The limits of this instance, or the ones of the global configuration if none are set.
      */
     public Limits getLimits() {
         return limits != null ? limits : ConfigurationRegistry.get().getLimits();
     }
 
     /**
-     * Sets the input limits for this instance, overriding the ones in the global configuration.
-     * @param limits The input limits, {@link Limits#unlimited()} to process any input regardless of its cost,
+     * Sets the limits for this instance, overriding the ones in the global configuration.
+     * @param limits The limits, {@link Limits#unlimited()} to process any input regardless of its cost,
      *                    or null to use the ones in the global configuration again.
      */
     public void setLimits(Limits limits) {

@@ -8,6 +8,7 @@ from ._jvm import ensure_jvm
 from ._results import (
     CanonicalizationFailedArbitraryUnit,
     CanonicalizationFailedLimitExceeded,
+    CanonicalizationFailedNotCalculable,
     CanonicalizationFailedParserError,
     CanonicalizationFailedPHWithMass,
     CanonicalizationResult,
@@ -65,6 +66,7 @@ class UCUMService:
         self._JCanonSuccess = jpype.JClass("io.github.fhnaumann.funcs.CanonicalizerService$Success")
         self._JCanonArbitrary = jpype.JClass("io.github.fhnaumann.funcs.CanonicalizerService$TermHasArbitraryUnit")
         self._JCanonPH = jpype.JClass("io.github.fhnaumann.funcs.CanonicalizerService$TermContainsPHAndCanonicalizingToMass")
+        self._JCanonNotCalculable = jpype.JClass("io.github.fhnaumann.funcs.CanonicalizerService$NotCalculable")
         self._JConvSuccess = jpype.JClass("io.github.fhnaumann.funcs.ConverterService$Success")
         self._JConvDimMismatch = jpype.JClass("io.github.fhnaumann.funcs.ConverterService$BaseDimensionMismatch")
         self._JConvCanonFail = jpype.JClass("io.github.fhnaumann.funcs.ConverterService$FailedCanonicalization")
@@ -154,6 +156,8 @@ class UCUMService:
             return CanonicalizationFailedPHWithMass()
         if isinstance(result, self._JLimitExceeded):
             return CanonicalizationFailedLimitExceeded(reason=str(result.reason()))
+        if isinstance(result, self._JCanonNotCalculable):
+            return CanonicalizationFailedNotCalculable(reason=str(result.reason()))
         return CanonicalizationFailedParserError()
 
     # ── Convert ───────────────────────────────────────────────────────────────

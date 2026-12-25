@@ -11,15 +11,18 @@ from ucumate import (
     UCUMService,
     CanonicalizationSuccess,
     CanonicalizationFailedLimitExceeded,
+    CanonicalizationFailedNotCalculable,
     CanonicalizationFailedParserError,
     ConversionSuccess,
     ConversionFailedBaseDimensionMismatch,
+    ConversionFailedCanonicalization,
     ConversionFailedLimitExceeded,
     ConversionFailedParserError,
     PrintType,
-    RelationLimitExceeded,
+    RelationFailure,
     RelationIsCommensurable,
     RelationIsEqual,
+    RelationLimitExceeded,
     RelationNotCommensurable,
     RelationParserError,
     ValidationFailure,
@@ -140,7 +143,7 @@ class TestRelation:
         assert isinstance(result, RelationParserError)
 
 
-# ── Input limits ──────────────────────────────────────────────────────────────
+# ── Limits ────────────────────────────────────────────────────────────────────
 
 # Each exceeds one of the default limits: unit length 1000, total exponent 300, value digits 1000.
 TOO_LONG = ".".join(["m"] * 600)
@@ -187,6 +190,31 @@ class TestLimits:
         result = svc.check_commensurable("m", term)
         assert isinstance(result, RelationLimitExceeded)
         assert "limit" in result.reason
+
+
+# ── Units without a result ────────────────────────────────────────────────────
+
+class TestNotCalculable:
+    @pytest.mark.parametrize("term", ["m/0", "/0", "kB", "GB"])
+    def test_canonicalize(self, svc, term):
+        result = svc.canonicalize(term)
+        assert isinstance(result, CanonicalizationFailedNotCalculable)
+        assert result.reason
+
+    @pytest.mark.parametrize("factor, from_term, to_term", [
+        ("0", "mol/l", "[pH]"),
+        ("1", "m/0", "m"),
+        ("1", "m", "0.m"),
+    ])
+    def test_convert(self, svc, factor, from_term, to_term):
+        result = svc.convert(from_term, to_term, factor=factor)
+        assert isinstance(result, ConversionFailedCanonicalization)
+
+    def test_check_relation(self, svc):
+        assert isinstance(svc.check_relation("m/0", "m"), RelationFailure)
+
+    def test_large_units_are_commensurable(self, svc):
+        assert isinstance(svc.check_commensurable("kB", "B"), RelationIsCommensurable)
 
 
 # ── Print ─────────────────────────────────────────────────────────────────────

@@ -8,8 +8,8 @@ import java.math.BigDecimal;
 import java.util.Optional;
 
 /**
- * Checks inputs against {@link Limits}. Each check returns the reason if a limit is exceeded and is cheap
- * compared to processing the input.
+ * Checks inputs and results against {@link Limits}. Each check returns the reason if a limit is exceeded and is cheap
+ * compared to processing the input or writing out the result.
  *
  * @author Felix Naumann
  */
@@ -85,6 +85,21 @@ public final class LimitChecker {
         long digits = plainDigits(value.getValue());
         if(digits > limits.maxValueDigits()) {
             return Optional.of("Value has %d digits, the limit is %d.".formatted(digits, limits.maxValueDigits()));
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Checks the size of a value that was calculated for a special unit. Only the digits before the decimal point or the
+     * zeros directly after it are counted. The other decimal places depend on the math that is used and not on the input.
+     */
+    public static Optional<String> checkCalculatedValue(PreciseDecimal value, Limits limits) {
+        if(!limits.enable() || value.getValue().signum() == 0) {
+            return Optional.empty();
+        }
+        long digits = Math.abs((long) value.getValue().precision() - value.getValue().scale());
+        if(digits > limits.maxValueDigits()) {
+            return Optional.of("Calculated value has %d digits, the limit is %d.".formatted(digits, limits.maxValueDigits()));
         }
         return Optional.empty();
     }

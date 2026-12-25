@@ -145,6 +145,16 @@ public class TestLimits {
         assertThat(strict.convert("12345678901", "m", "m")).isInstanceOf(ValidatorService.LimitExceeded.class);
     }
 
+    @Test
+    public void size_of_calculated_values_is_limited_per_instance() {
+        UCUMService strict = new UCUMService(UcumVersion.getLatest(), new Limits(true, 20, 5, 10));
+        assertThat(service.convert("20", "B", "1")).isInstanceOf(ConverterService.Success.class);
+        assertThat(strict.convert("20", "B", "1")).isInstanceOf(ValidatorService.LimitExceeded.class);
+        assertThat(strict.convert("20", "[hp'_X]", "1")).isInstanceOf(ValidatorService.LimitExceeded.class);
+        // the decimal places of a calculated value are not counted
+        assertThat(strict.convert("37", "Cel", "K")).isInstanceOf(ConverterService.Success.class);
+    }
+
     @ParameterizedTest
     @ValueSource(strings = {"m99999999999", "99999999999", "10*99999999999", "m-99999999999"})
     public void numbers_overflowing_int_are_invalid_instead_of_throwing(String unit) {

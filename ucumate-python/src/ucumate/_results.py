@@ -50,8 +50,14 @@ class CanonicalizationFailedPHWithMass:
 
 @dataclass(frozen=True)
 class CanonicalizationFailedLimitExceeded:
-    """canonicalize() failed — the input exceeds the configured input limits."""
+    """canonicalize() failed — the input or a calculated value exceeds the configured limits."""
     reason: str  # which limit was exceeded
+
+
+@dataclass(frozen=True)
+class CanonicalizationFailedNotCalculable:
+    """canonicalize() failed — the magnitude is undefined (e.g. ``m/0``) or out of range (e.g. ``kB``)."""
+    reason: str  # why it can't be calculated
 
 
 CanonicalizationResult = (
@@ -60,6 +66,7 @@ CanonicalizationResult = (
     | CanonicalizationFailedParserError
     | CanonicalizationFailedPHWithMass
     | CanonicalizationFailedLimitExceeded
+    | CanonicalizationFailedNotCalculable
 )
 
 
@@ -90,7 +97,7 @@ class ConversionFailedParserError:
 
 @dataclass(frozen=True)
 class ConversionFailedLimitExceeded:
-    """convert() failed — an input exceeds the configured input limits."""
+    """convert() failed — an input or a calculated value exceeds the configured limits."""
     reason: str  # which limit was exceeded
 
 
@@ -136,7 +143,7 @@ class RelationParserError:
 
 @dataclass(frozen=True)
 class RelationLimitExceeded:
-    """Relation check failed — an input exceeds the configured input limits."""
+    """Relation check failed — an input or a calculated value exceeds the configured limits."""
     reason: str  # which limit was exceeded
 
 

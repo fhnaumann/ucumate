@@ -93,7 +93,7 @@ public interface CanonicalizerService extends UcumVersioning, QuickParse {
     /**
      * Represents a failed canonicalization. The subclasses provide more details.
      */
-    sealed interface FailedCanonicalization extends CanonicalizationResult permits TermContainsPHAndCanonicalizingToMass, TermHasArbitraryUnit, ParserError, ValidatorService.LimitExceeded {}
+    sealed interface FailedCanonicalization extends CanonicalizationResult permits TermContainsPHAndCanonicalizingToMass, NotCalculable, TermHasArbitraryUnit, ParserError, ValidatorService.LimitExceeded {}
 
     /**
      * The canonicalization was successful.
@@ -125,4 +125,12 @@ public interface CanonicalizerService extends UcumVersioning, QuickParse {
      * does not make any sense either).
      */
     record TermContainsPHAndCanonicalizingToMass() implements FailedCanonicalization {}
+
+    /**
+     * The canonicalization failed because the magnitude can't be calculated. Either it is undefined (i.e. <code>m/0</code>
+     * or <code>0 mol/l</code> in <code>[pH]</code>), or it is outside the range of the math that is used for special units.
+     * By default, this is the range of a <code>double</code> (i.e. <code>kB</code> is <code>10^1000</code>).
+     * @param reason Why the magnitude can't be calculated.
+     */
+    record NotCalculable(String reason) implements FailedCanonicalization {}
 }
