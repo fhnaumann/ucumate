@@ -14,12 +14,15 @@ public class Converter implements ConverterService {
 
     private static final Logger log = LoggerFactory.getLogger(Converter.class);
 
-    private UcumVersion ucumVersion;
+    private final UcumVersion ucumVersion;
     private final PrinterService printerService;
     private final ValidatorService validatorService;
 
+    /**
+     * Uses the UCUM version of the validator.
+     */
     public Converter(PrinterService printerService, ValidatorService validatorService) {
-        this(ConfigurationRegistry.get().getUCUMVersionAsEnum(), printerService, validatorService);
+        this(validatorService.getUCUMVersion(), printerService, validatorService);
     }
 
     public Converter(UcumVersion ucumVersion, PrinterService printerService, ValidatorService validatorService) {
@@ -36,11 +39,6 @@ public class Converter implements ConverterService {
     @Override
     public UcumVersion getUCUMVersion() {
         return ucumVersion;
-    }
-
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        this.ucumVersion = ucumVersion;
     }
 
     public record Conversion(PreciseDecimal factor, UCUMExpression.Term term) {}

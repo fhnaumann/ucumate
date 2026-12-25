@@ -48,6 +48,7 @@ public class DocumentationSamplesTest {
             import io.github.fhnaumann.persistence.*;
             import io.github.fhnaumann.providers.*;
             import java.sql.*;
+            import javax.sql.DataSource;
             import java.util.*;
 
             class Sample {

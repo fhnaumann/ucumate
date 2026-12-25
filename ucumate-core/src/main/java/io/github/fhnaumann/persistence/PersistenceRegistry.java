@@ -17,9 +17,13 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Stream;
 
 /**
+ * The cache and the additional providers, shared by all services. Values can be read and saved while a provider is
+ * being registered or unregistered.
+ *
  * @author Felix Naumann
  */
 public class PersistenceRegistry implements PersistenceProvider {
@@ -35,8 +39,8 @@ public class PersistenceRegistry implements PersistenceProvider {
     private static final String SQLITE_PROVIDER_NAME = "sqlite";
     private static final String SQLITE_PROVIDER_CLASS_NAME = "io.github.fhnaumann.providers.SQLitePersistenceProvider";
 
-    private static InMemoryPersistenceProvider cache;
-    private static final Map<String, PersistenceProvider> additionalProviders = new HashMap<>();
+    private static volatile InMemoryPersistenceProvider cache;
+    private static final Map<String, PersistenceProvider> additionalProviders = new ConcurrentHashMap<>();
 
     static {
         initCache(); // initialize cache with default config or from property file on classpath
@@ -57,7 +61,7 @@ public class PersistenceRegistry implements PersistenceProvider {
      * Initialize the cache with given properties.
      * See more <a href="https://fhnaumann.github.io/ucumate/cache/">in the online documentation</a>.
      */
-    public static void initCache(CacheConfiguration cacheConfiguration) {
+    public static synchronized void initCache(CacheConfiguration cacheConfiguration) {
         try {
             boolean enableCache = cacheConfiguration.enable();
             int maxCanonSize = cacheConfiguration.maxCanonSize();
@@ -99,7 +103,7 @@ public class PersistenceRegistry implements PersistenceProvider {
      * @param name The unique name of the persistence provider.
      * @param provider The provider instance.
      */
-    public static void register(String name, PersistenceProvider provider) {
+    public static synchronized void register(String name, PersistenceProvider provider) {
         if(!SQLITE_PROVIDER_NAME.equals(name)) {
             PersistenceProvider sqliteProvider = additionalProviders.remove(SQLITE_PROVIDER_NAME);
             if(sqliteProvider != null) {
@@ -132,7 +136,6 @@ public class PersistenceRegistry implements PersistenceProvider {
     }
 
     private static void copyRegistryIntoNewProvider(PersistenceProvider provider) {
-        // don't create a UCUMService here, that would change the global UCUM version
         Printer printer = new Printer();
         Arrays.stream(UcumVersion.values())
                         .forEach(ucumVersion -> {
@@ -151,7 +154,7 @@ public class PersistenceRegistry implements PersistenceProvider {
                         });
     }
 
-    public static void unregister(String name) {
+    public static synchronized void unregister(String name) {
         PersistenceProvider removed = additionalProviders.remove(name);
         if(removed != null) {
             removed.close();
@@ -163,21 +166,21 @@ public class PersistenceRegistry implements PersistenceProvider {
         return !additionalProviders.isEmpty();
     }
 
-    public static void searchSPI() {
+    public static synchronized void searchSPI() {
         if(ConfigurationRegistry.get().isEnableSQLitePersistence()) {
-            ServiceLoader.load(PersistenceProvider.class).forEach(persistenceProvider -> {
-                boolean isSQLite = SQLITE_PROVIDER_CLASS_NAME.equals(persistenceProvider.getClass().getName());
-                String name = isSQLite ? SQLITE_PROVIDER_NAME : persistenceProvider.getClass().getSimpleName();
-                // only overwrite if not already exists
+            ServiceLoader.load(PersistenceProvider.class).stream().forEach(discovered -> {
+                boolean isSQLite = SQLITE_PROVIDER_CLASS_NAME.equals(discovered.type().getName());
+                String name = isSQLite ? SQLITE_PROVIDER_NAME : discovered.type().getSimpleName();
+                // only overwrite if not already exists, and don't create a provider (with its connections) just to discard it
                 if(additionalProviders.get(name) == null) {
                     // don't use register, discovered providers should not replace each other depending on their order
-                    addProvider(name, persistenceProvider);
+                    addProvider(name, discovered.get());
                 }
             });
         }
     }
 
-    public static void disableInMemoryCache(boolean deleteCacheEntries) {
+    public static synchronized void disableInMemoryCache(boolean deleteCacheEntries) {
         if(cache == null) {
             return;
         }
@@ -217,10 +220,10 @@ public class PersistenceRegistry implements PersistenceProvider {
         if(cache != null && cache.isEnabled()) {
             return cache.getAllCanonical();
         }
-        if(additionalProviders.isEmpty()) {
-            return Map.of();
-        }
-        return additionalProviders.entrySet().stream().findFirst().get().getValue().getAllCanonical(); //NOSONAR
+        return additionalProviders.values().stream()
+                .findFirst()
+                .map(PersistenceProvider::getAllCanonical)
+                .orElse(Map.of());
     }
 
     @Override
@@ -249,10 +252,10 @@ public class PersistenceRegistry implements PersistenceProvider {
         if(cache != null && cache.isEnabled()) {
             return cache.getAllValidated();
         }
-        if(additionalProviders.isEmpty()) {
-            return Map.of();
-        }
-        return additionalProviders.entrySet().stream().findFirst().get().getValue().getAllValidated(); //NOSONAR
+        return additionalProviders.values().stream()
+                .findFirst()
+                .map(PersistenceProvider::getAllValidated)
+                .orElse(Map.of());
     }
 
     @Override

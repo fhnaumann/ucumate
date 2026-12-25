@@ -7,6 +7,8 @@ import io.github.fhnaumann.model.UcumVersion;
  */
 public interface UcumVersioning {
 
+    /**
+     * @return The UCUM version of this service. It can't be changed, create another service to use another version.
+     */
     public UcumVersion getUCUMVersion();
-    public void setUCUMVersion(UcumVersion ucumVersion);
 }

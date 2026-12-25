@@ -49,6 +49,8 @@ public interface CanonicalizerService extends UcumVersioning, QuickParse {
      *
      * @param term A term.
      * @return A CanonicalizationResult either containing the canonical form or an error with more details.
+     * @throws IllegalArgumentException If the term contains a unit that is defined differently in the UCUM version of this service,
+     *                                  i.e. because it was parsed by a service with another version. Use strings to mix versions.
      *
      * @see CanonicalizationResult
      * @see UCUMService#canonicalize(String)
@@ -83,6 +85,16 @@ public interface CanonicalizerService extends UcumVersioning, QuickParse {
         return canonicalize(factor, term, null);
     }
 
+    /**
+     * Canonicalize a UCUMTerm.
+     *
+     * @param factor The factor for the term.
+     * @param term A term.
+     * @param substanceMolarMassCoeff The substance's molar mass coefficient. If not null (and globally enabled), then it will convert mole to a mass unit.
+     * @return A CanonicalizationResult either containing the canonical form or an error with more details.
+     * @throws IllegalArgumentException If the term contains a unit that is defined differently in the UCUM version of this service,
+     *                                  i.e. because it was parsed by a service with another version. Use strings to mix versions.
+     */
     public CanonicalizationResult canonicalize(PreciseDecimal factor, UCUMExpression.Term term, PreciseDecimal substanceMolarMassCoeff);
 
     /**

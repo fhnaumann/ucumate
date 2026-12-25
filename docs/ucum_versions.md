@@ -22,6 +22,37 @@ UCUMService service2_2 = new UCUMService("2.2");
 UCUMService service2_3 = new UCUMService("2.3");
 ```
 
+The version of a service can't be changed. Services with different versions don't influence each other and can be used by
+several threads at the same time.
+
+## Using parsed terms with several versions
+
+A parsed term contains the unit definitions of the version it was parsed with. If a service gets a term with a unit that is
+defined differently in its own version, it throws an `IllegalArgumentException`. Pass strings to use the same input with
+several versions:
+
+```java
+UCUMService service2_2 = new UCUMService("2.2");
+UCUMService service2_3 = new UCUMService("2.3");
+
+UCUMExpression.Term from = service2_3.parseOrError("ph");
+UCUMExpression.Term to = service2_3.parseOrError("lx");
+
+service2_2.convert(service2_3.print(from), service2_3.print(to)); // instead of service2_2.convert(from, to)
+```
+
+Passing strings doesn't work for every unit:
+
+- **Units that only exist in some versions:** a string is invalid in versions that don't have the unit. For example, `Torr` is
+  only valid in 2.2 and `[Torr]` only in 2.3.
+- **Units with a changed definition:** the string is valid, but it stands for a different amount. For example, `1 ph` is
+  10⁻⁴ lx in 2.2 and 10⁴ lx in 2.3.
+
+!!!info Transferring Units between Versions
+Currently, `ucumate` can't transfer units from one UCUM version to another.
+Please [get in contact](https://github.com/fhnaumann/ucumate/issues/new) if you need this.
+!!!
+
 ## Staying on UCUM 2.2
 
 Up to ucumate 2.0.0 the default version was `2.2`. UCUM 2.3 corrects several unit definitions, so some results differ

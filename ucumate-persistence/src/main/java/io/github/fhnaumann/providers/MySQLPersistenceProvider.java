@@ -1,16 +1,14 @@
 package io.github.fhnaumann.providers;
 
-import io.github.fhnaumann.model.UcumVersion;
-
-import java.sql.Connection;
+import javax.sql.DataSource;
 
 /**
  * @author Felix Naumann
  */
 public class MySQLPersistenceProvider extends JDBCPersistenceProvider {
 
-    public MySQLPersistenceProvider(Connection connection, String canonicalTableName, String validateTableName) {
-        super(connection, canonicalTableName, validateTableName);
+    public MySQLPersistenceProvider(DataSource dataSource, String canonicalTableName, String validateTableName) {
+        super(dataSource, canonicalTableName, validateTableName);
     }
 
     @Override

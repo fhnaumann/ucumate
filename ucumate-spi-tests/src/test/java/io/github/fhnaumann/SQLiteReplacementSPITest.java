@@ -1,6 +1,9 @@
 package io.github.fhnaumann;
 
+import com.zaxxer.hikari.HikariDataSource;
+import io.github.fhnaumann.configuration.ValKey;
 import io.github.fhnaumann.funcs.Validator;
+import io.github.fhnaumann.model.UcumVersion;
 import io.github.fhnaumann.persistence.PersistenceRegistry;
 import io.github.fhnaumann.providers.SQLitePersistenceProvider;
 import org.junit.jupiter.api.AfterEach;
@@ -49,7 +52,7 @@ public class SQLiteReplacementSPITest {
         autoRegisteredDb = autoRegisteredDir.resolve("ucumate.db");
         otherDb = otherDir.resolve("other.db");
         // The type of the other provider doesn't matter, SQLite is used because it doesn't need a running database
-        otherProvider = new SQLitePersistenceProvider(connect(otherDb), null, null);
+        otherProvider = new SQLitePersistenceProvider(ConnectionPoolFactory.getOrCreate("jdbc:sqlite:" + otherDb, "", ""), null, null);
     }
 
     @AfterEach
@@ -77,17 +80,37 @@ public class SQLiteReplacementSPITest {
 
         PersistenceRegistry.register("other", otherProvider);
 
-        assertThat(sqliteProvider.connection.isClosed()).isTrue();
-        assertThat(otherProvider.connection.isClosed()).isFalse();
+        assertThat(isOpen(sqliteProvider)).isFalse();
+        assertThat(isOpen(otherProvider)).isTrue();
     }
 
     @Test
     public void test_sqlite_provider_can_be_registered_under_another_name() throws SQLException {
-        PersistenceRegistry.register("sqlite", otherProvider);
+        SQLitePersistenceProvider sqliteProvider = PersistenceProviderFactory.createDefaultSQLiteProvider();
+        PersistenceRegistry.register("sqlite", sqliteProvider);
 
+        PersistenceRegistry.register("other", sqliteProvider);
+
+        assertThat(isOpen(sqliteProvider)).isTrue();
+    }
+
+    @Test
+    public void test_data_source_is_not_closed_with_its_provider() throws SQLException {
+        HikariDataSource dataSource = ConnectionPoolFactory.getOrCreate("jdbc:sqlite:" + otherDb, "", "");
         PersistenceRegistry.register("other", otherProvider);
 
-        assertThat(otherProvider.connection.isClosed()).isFalse();
+        PersistenceRegistry.unregister("other");
+
+        assertThat(dataSource.isClosed()).isFalse();
+    }
+
+    private static boolean isOpen(SQLitePersistenceProvider provider) {
+        try {
+            provider.getValidated(ValKey.of("m", UcumVersion.getLatest()));
+            return true;
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 
     private static Connection connect(Path db) throws SQLException {

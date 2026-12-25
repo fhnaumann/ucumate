@@ -8,7 +8,7 @@ import java.util.Map;
 
 public class RelationChecker implements RelationCheckerService {
 
-    private UcumVersion ucumVersion;
+    private final UcumVersion ucumVersion;
     private final PrinterService printerService;
     private final ValidatorService validatorService;
 
@@ -19,8 +19,8 @@ public class RelationChecker implements RelationCheckerService {
     }
 
     public RelationResult checkRelation(Term term1, Term term2) {
-        CanonicalizerService.CanonicalizationResult result1 = new Canonicalizer(printerService, validatorService).canonicalize(term1);
-        CanonicalizerService.CanonicalizationResult result2 = new Canonicalizer(printerService, validatorService).canonicalize(term2);
+        CanonicalizerService.CanonicalizationResult result1 = new Canonicalizer(ucumVersion, printerService, validatorService).canonicalize(term1);
+        CanonicalizerService.CanonicalizationResult result2 = new Canonicalizer(ucumVersion, printerService, validatorService).canonicalize(term2);
         // terms with arbitrary units have no canonical form, but their scaled form can still be compared
         ScaledForm scaled1 = ScaledForm.of(result1);
         ScaledForm scaled2 = ScaledForm.of(result2);
@@ -47,7 +47,7 @@ public class RelationChecker implements RelationCheckerService {
     }
 
     public CommensurableResult checkCommensurable(Term term1, Term term2) {
-        Canonicalizer canonicalizer = new Canonicalizer(printerService, validatorService);
+        Canonicalizer canonicalizer = new Canonicalizer(ucumVersion, printerService, validatorService);
         try {
             // only the dimensions matter, so this also works for units with a magnitude that can't be calculated (i.e. "kB")
             return checkCommensurable(canonicalizer.canonicalTerm(term1), canonicalizer.canonicalTerm(term2));
@@ -78,10 +78,5 @@ public class RelationChecker implements RelationCheckerService {
     @Override
     public UcumVersion getUCUMVersion() {
         return ucumVersion;
-    }
-
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        this.ucumVersion = ucumVersion;
     }
 }

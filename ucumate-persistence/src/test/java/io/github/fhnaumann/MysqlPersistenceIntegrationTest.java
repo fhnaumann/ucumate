@@ -1,16 +1,14 @@
 package io.github.fhnaumann;
 
-import io.github.fhnaumann.model.UcumVersion;
 import io.github.fhnaumann.persistence.PersistenceRegistry;
 import io.github.fhnaumann.providers.JDBCPersistenceProvider;
 import io.github.fhnaumann.providers.MySQLPersistenceProvider;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.MySQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
+import javax.sql.DataSource;
 
 /**
  * @author Felix Naumann
@@ -24,42 +22,29 @@ public class MysqlPersistenceIntegrationTest extends JDBCPersistenceIntegrationT
             .withUsername("test")
             .withPassword("test");
 
-    Connection connection;
+    @Override
+    protected DataSource dataSource() {
+        return ConnectionPoolFactory.getOrCreate(mysql.getJdbcUrl(), mysql.getUsername(), mysql.getPassword());
+    }
 
     @Override
-    protected Connection connect() throws SQLException {
-        return DriverManager.getConnection(
-                mysql.getJdbcUrl(),
-                mysql.getUsername(),
-                mysql.getPassword()
+    protected JDBCPersistenceProvider createProvider(DataSource dataSource, String canonicalTableName, String validateTableName) {
+        return new MySQLPersistenceProvider(dataSource, canonicalTableName, validateTableName);
+    }
+
+    @Test
+    public void tables_with_case_insensitive_keys_are_replaced() {
+        PersistenceRegistry.getInstance().close();
+        clearDatabaseState();
+        // the tables of ucumate 2.1.1
+        execute(
+                "CREATE TABLE ucumate_canonical (unit_key VARCHAR(255) PRIMARY KEY, magnitude TEXT NOT NULL, cfPrefix TEXT NOT NULL, term TEXT NOT NULL, special BOOLEAN NOT NULL, specialName TEXT, specialUnit TEXT, specialValue TEXT)",
+                "CREATE TABLE ucumate_validate (unit_key VARCHAR(255) PRIMARY KEY, valid BOOLEAN NOT NULL)"
         );
-    }
 
-    @Override
-    protected JDBCPersistenceProvider createProvider(Connection connection, String canonicalTableName, String validateTableName) {
-        return new MySQLPersistenceProvider(connection, canonicalTableName, validateTableName);
-    }
+        registerPersistenceProvider();
 
-    @Override
-    protected void registerPersistenceProvider() {
-        try {
-            connection = connect();
-            PersistenceRegistry.register("mysql", new MySQLPersistenceProvider(connection, null, null));
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    @Override
-    protected void clearDatabaseState() {
-        try {
-            connection = connect();
-            try (var stmt = connection.createStatement()) {
-                stmt.execute("TRUNCATE TABLE ucumate_canonical");
-                stmt.execute("TRUNCATE TABLE ucumate_validate");
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
+        validation_is_case_sensitive();
+        canonicalization_is_case_sensitive();
     }
 }

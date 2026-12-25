@@ -17,7 +17,7 @@ import java.util.List;
  */
 public class FeedbackValidator implements ValidatorService {
 
-    private UcumVersion ucumVersion;
+    private final UcumVersion ucumVersion;
 
     private final ValidatorService normalValidator;
 
@@ -121,11 +121,5 @@ public class FeedbackValidator implements ValidatorService {
     @Override
     public UcumVersion getUCUMVersion() {
         return ucumVersion;
-    }
-
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        normalValidator.setUCUMVersion(ucumVersion);
-        this.ucumVersion = ucumVersion;
     }
 }

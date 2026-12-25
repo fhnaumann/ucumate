@@ -10,6 +10,7 @@ import io.github.fhnaumann.model.UCUMExpression.Term;
 import io.github.fhnaumann.model.UCUMSyntaxVisitor;
 import io.github.fhnaumann.model.UcumVersion;
 import io.github.fhnaumann.persistence.PersistenceRegistry;
+import io.github.fhnaumann.util.IUCUMRegistry;
 import io.github.fhnaumann.util.UCUMRegistry;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.ParseTree;
@@ -20,10 +21,10 @@ public class Validator implements ValidatorService {
 
     private static final Logger log = LoggerFactory.getLogger(Validator.class);
 
-    private UcumVersion ucumVersion;
+    private final UcumVersion ucumVersion;
 
     public Validator() {
-        this(UcumVersion.fromVersionString(ConfigurationRegistry.get().getUCUMVersion()));
+        this(ConfigurationRegistry.get().getUCUMVersionAsEnum());
     }
 
     public Validator(UcumVersion ucumVersion) {
@@ -47,7 +48,17 @@ public class Validator implements ValidatorService {
      * @return The validation result. Avoids infinite recursion by bypassing registry here.
      */
     public static Term parseByPassChecks(String input, UcumVersion version) {
-        return validateImpl(input, new UCUMSyntaxVisitor(UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(version)));
+        return parseByPassChecks(input, UCUMRegistry.getInstance().getVersionSpecificUCUMRegistry(version));
+    }
+
+    /**
+     * Internal use only!
+     * @param input The string input that is guaranteed to be valid.
+     * @param registry The registry to look up the prefixes and units in.
+     * @return The parsed term.
+     */
+    public static Term parseByPassChecks(String input, IUCUMRegistry registry) {
+        return validateImpl(input, new UCUMSyntaxVisitor(registry));
     }
 
     public ValidationResult validate(String input) {
@@ -136,10 +147,5 @@ public class Validator implements ValidatorService {
     @Override
     public UcumVersion getUCUMVersion() {
         return ucumVersion;
-    }
-
-    @Override
-    public void setUCUMVersion(UcumVersion ucumVersion) {
-        this.ucumVersion = ucumVersion;
     }
 }

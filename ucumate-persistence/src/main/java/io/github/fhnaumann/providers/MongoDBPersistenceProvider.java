@@ -5,7 +5,6 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.ReplaceOptions;
 import io.github.fhnaumann.configuration.CanonKey;
-import io.github.fhnaumann.configuration.FeatureFlagsContext;
 import io.github.fhnaumann.configuration.ValKey;
 import io.github.fhnaumann.funcs.Canonicalizer;
 import io.github.fhnaumann.funcs.PrinterService;
@@ -25,6 +24,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.ne;
 
 /**
  * @author Felix Naumann
@@ -44,11 +44,23 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
         MongoDatabase db = client.getDatabase(dbName);
         this.canonicalColl = db.getCollection("ucumate_canonical");
         this.validationColl = db.getCollection("ucumate_validate");
+        prepareCollection(canonicalColl, "unit_key");
+        prepareCollection(validationColl, "key");
+    }
+
+    private static void prepareCollection(MongoCollection<Document> collection, String keyField) {
+        if(collection.find(eq(keyField, StorageFormat.MARKER_KEY)).first() != null) {
+            return;
+        }
+        if(collection.deleteMany(new Document()).getDeletedCount() > 0) {
+            logger.warn("Deleted all documents in {} because they were stored by another ucumate version. They are calculated again when they are needed.", collection.getNamespace());
+        }
+        collection.insertOne(new Document(keyField, StorageFormat.MARKER_KEY));
     }
 
     @Override
     public void saveCanonical(CanonKey key, Canonicalizer.CanonicalStepResult value) {
-        String keyString = key.toStorageKey(FeatureFlagsContext.get());
+        String keyString = key.toStorageKey();
         Document doc = new Document("unit_key", keyString)
                 .append("magnitude", value.magnitude().toString())
                 .append("cfPrefix", value.cfPrefix().toString())
@@ -68,7 +80,7 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
 
     @Override
     public Canonicalizer.CanonicalStepResult getCanonical(CanonKey key) {
-        String keyString = key.toStorageKey(FeatureFlagsContext.get());
+        String keyString = key.toStorageKey();
         Document doc = canonicalColl.find(eq("unit_key", keyString)).first();
         if (doc == null) {
             return null;
@@ -94,7 +106,7 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
     public Map<CanonKey, Canonicalizer.CanonicalStepResult> getAllCanonical() {
         Map<CanonKey, Canonicalizer.CanonicalStepResult> resultMap = new HashMap<>();
 
-        for (Document doc : canonicalColl.find()) {
+        for (Document doc : canonicalColl.find(ne("unit_key", StorageFormat.MARKER_KEY))) {
             String unitKey = doc.getString("unit_key");
             try {
                 CanonKey canonKey = CanonKey.fromStorageKey(unitKey);
@@ -128,14 +140,14 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
 
     @Override
     public void saveValidated(ValKey key, ValidatorService.ValidationResult value) {
-        Document doc = new Document("key", key.toStorageKey(FeatureFlagsContext.get()))
+        Document doc = new Document("key", key.toStorageKey())
                 .append("valid", value instanceof Validator.Success);
-        validationColl.replaceOne(eq("key", key.toStorageKey(FeatureFlagsContext.get())), doc, new ReplaceOptions().upsert(true));
+        validationColl.replaceOne(eq("key", key.toStorageKey()), doc, new ReplaceOptions().upsert(true));
     }
 
     @Override
     public ValidatorService.ValidationResult getValidated(ValKey key) {
-        Document doc = validationColl.find(eq("key", key.toStorageKey(FeatureFlagsContext.get()))).first();
+        Document doc = validationColl.find(eq("key", key.toStorageKey())).first();
         if(doc == null) {
             return null;
         }
@@ -152,7 +164,7 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
     public Map<ValKey, ValidatorService.ValidationResult> getAllValidated() {
         Map<ValKey, ValidatorService.ValidationResult> resultMap = new HashMap<>();
 
-        for(Document doc : validationColl.find()) {
+        for(Document doc : validationColl.find(ne("key", StorageFormat.MARKER_KEY))) {
             String key = doc.getString("key");
             try {
                 ValKey valKey = ValKey.fromStorageKey(key);

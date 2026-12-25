@@ -17,6 +17,14 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.stream.Stream;
 
 import static io.github.fhnaumann.TestUtil.parse;
@@ -32,8 +40,28 @@ public abstract class DBPersistenceIntegrationTestBase {
 
     private static final CacheConfiguration ENABLED_CACHE = new CacheConfiguration(true, 10000, 10000, false, false, false, "");
 
+    /**
+     * Units that are defined differently, or don't exist, in at least one of the UCUM versions, and some that never changed.
+     */
+    private static final List<String> UNITS = List.of("ph", "eq", "eV", "osm", "kat", "U", "mol", "u", "Torr", "[Torr]", "[NTU]", "%[slope]",
+            "Cel", "[degF]", "mg/dL", "Mg/dL", "m[IU]/mL", "[ft_i]", "J/s", "invalid");
+
     protected abstract void registerPersistenceProvider();
+
+    /**
+     * Drops the tables, called while no provider is registered.
+     */
     protected abstract void clearDatabaseState();
+
+    /**
+     * Sets the magnitude of every canonicalized unit to 42 and marks every validated unit as invalid.
+     */
+    protected abstract void corruptStoredRows();
+
+    /**
+     * Makes the tables look like they were written by ucumate 2.1.1.
+     */
+    protected abstract void removeStorageFormat();
 
     private static PrinterService printerService;
     private static ValidatorService validatorService;
@@ -50,15 +78,17 @@ public abstract class DBPersistenceIntegrationTestBase {
     @BeforeEach
     public void setup() throws SQLException {
         ConfigurationRegistry.initialize(Configuration.builder().enableSQLitePersistence(false).withUCUMVersion(UcumVersion.getLatest().getVersion()).build());
+        PersistenceRegistry.getInstance().close();
         ConnectionPoolFactory.shutdownAll();
-        registerPersistenceProvider();
         PersistenceRegistry.disableInMemoryCache(true);
         clearDatabaseState();
+        registerPersistenceProvider();
     }
 
     @AfterEach
     public void cleanup() {
         PersistenceRegistry.getInstance().close();
+        ConnectionPoolFactory.shutdownAll();
         PersistenceRegistry.disableInMemoryCache(true);
     }
 
@@ -168,6 +198,61 @@ public abstract class DBPersistenceIntegrationTestBase {
         assertThat(convert(UcumVersion.V2_3, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("10000"));
         assertThat(convert(UcumVersion.V2_2, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("0.0001"));
         assertThat(convert(UcumVersion.V2_2, "1", "Torr", "Pa")).isEqualTo(new PreciseDecimal("133.322"));
+    }
+
+    @Test
+    public void services_with_different_versions_share_a_database() throws Exception {
+        PersistenceRegistry.getInstance().close();
+        Map<UcumVersion, List<String>> expected = new EnumMap<>(UcumVersion.class);
+        for(UcumVersion version : UcumVersion.values()) {
+            expected.put(version, calculateResults(new UCUMService(version)));
+        }
+        assertThat(expected.values()).doesNotHaveDuplicates();
+
+        registerPersistenceProvider();
+        assertResultsOfConcurrentServices(expected); // calculated and saved
+        assertResultsOfConcurrentServices(expected); // read from the database
+        restartWithCache();
+        assertResultsOfConcurrentServices(expected); // read from the cache that was filled from the database
+    }
+
+    private static void assertResultsOfConcurrentServices(Map<UcumVersion, List<String>> expected) throws Exception {
+        List<UcumVersion> versions = Stream.generate(() -> UcumVersion.values()).limit(3).flatMap(Arrays::stream).toList();
+        try (ExecutorService executor = Executors.newFixedThreadPool(versions.size())) {
+            List<Future<List<String>>> results = executor.invokeAll(versions.stream()
+                    .map(version -> (Callable<List<String>>) () -> calculateResults(new UCUMService(version)))
+                    .toList());
+            for(int i = 0; i < versions.size(); i++) {
+                assertThat(results.get(i).get()).as("UCUM %s", versions.get(i)).isEqualTo(expected.get(versions.get(i)));
+            }
+        }
+    }
+
+    private static List<String> calculateResults(UCUMService service) {
+        return UNITS.stream()
+                .map(unit -> unit + ": " + service.validateToBool(unit) + ", " + service.canonicalize(unit))
+                .toList();
+    }
+
+    @Test
+    public void rows_from_another_ucumate_version_are_deleted() {
+        assertThat(convert(UcumVersion.V2_3, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("10000"));
+        corruptStoredRows();
+
+        // rows with the current format are trusted
+        restartWithCache();
+        assertThat(PersistenceRegistry.getInstance().getCanonical(canonKey("ph", UcumVersion.V2_3)).magnitude()).isEqualTo(new PreciseDecimal("42"));
+
+        removeStorageFormat();
+        restartWithCache();
+        PersistenceRegistry.disableInMemoryCache(true);
+        assertThat(PersistenceRegistry.getInstance().getCanonical(canonKey("ph", UcumVersion.V2_3))).isNull();
+        assertThat(PersistenceRegistry.getInstance().getValidated(ValKey.of("ph", UcumVersion.V2_3))).isInstanceOf(ValidatorService.Success.class);
+        assertThat(convert(UcumVersion.V2_3, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("10000"));
+
+        // the new rows are kept
+        restartWithCache();
+        assertThat(PersistenceRegistry.getInstance().getAllCanonical()).containsKey(canonKey("ph", UcumVersion.V2_3));
     }
 
     @ParameterizedTest

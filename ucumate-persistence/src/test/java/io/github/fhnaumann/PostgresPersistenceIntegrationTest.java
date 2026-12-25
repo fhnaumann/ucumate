@@ -1,16 +1,16 @@
 package io.github.fhnaumann;
 
-import io.github.fhnaumann.model.UcumVersion;
-import io.github.fhnaumann.persistence.PersistenceRegistry;
+import io.github.fhnaumann.funcs.Validator;
 import io.github.fhnaumann.providers.JDBCPersistenceProvider;
 import io.github.fhnaumann.providers.PostgresPersistenceProvider;
+import org.junit.jupiter.api.Test;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
-import java.sql.Connection;
-import java.sql.DriverManager;
-import java.sql.SQLException;
+import javax.sql.DataSource;
+
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
  * @author Felix Naumann
@@ -24,42 +24,25 @@ public class PostgresPersistenceIntegrationTest extends JDBCPersistenceIntegrati
             .withUsername("test")
             .withPassword("test");
 
-    Connection connection;
-
     @Override
-    protected Connection connect() throws SQLException {
-        return DriverManager.getConnection(
-                postgres.getJdbcUrl(),
-                postgres.getUsername(),
-                postgres.getPassword()
-        );
+    protected DataSource dataSource() {
+        return ConnectionPoolFactory.getOrCreate(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
     }
 
     @Override
-    protected JDBCPersistenceProvider createProvider(Connection connection, String canonicalTableName, String validateTableName) {
-        return new PostgresPersistenceProvider(connection, canonicalTableName, validateTableName);
+    protected JDBCPersistenceProvider createProvider(DataSource dataSource, String canonicalTableName, String validateTableName) {
+        return new PostgresPersistenceProvider(dataSource, canonicalTableName, validateTableName);
     }
 
-    @Override
-    protected void registerPersistenceProvider() {
-        try {
-            connection = connect();
-            PersistenceRegistry.register("postgres", new PostgresPersistenceProvider(connection, null, null));
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-    }
+    @Test
+    public void dropped_connections_are_replaced() throws InterruptedException {
+        Validator validator = new Validator();
+        assertThat(validator.validateToBool("17.[ft_i]")).isTrue();
 
-    @Override
-    protected void clearDatabaseState() {
-        try {
-            connection = connect();
-            try (var stmt = connection.createStatement()) {
-                stmt.execute("TRUNCATE TABLE ucumate_canonical");
-                stmt.execute("TRUNCATE TABLE ucumate_validate");
-            }
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
+        execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = current_database() AND pid <> pg_backend_pid()");
+        Thread.sleep(1000); // the pool only checks connections that weren't used for half a second
+
+        assertThat(validator.validateToBool("17.[ft_i]")).isTrue();
+        assertThat(validator.validateToBool("18.[ft_i]")).isTrue();
     }
 }

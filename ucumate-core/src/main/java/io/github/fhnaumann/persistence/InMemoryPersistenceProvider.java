@@ -29,7 +29,7 @@ public class InMemoryPersistenceProvider implements PersistenceProvider, InMemor
     private final PrinterService printerService = new Printer();
     private final CanonicalizerService canonicalizerService = new Canonicalizer(printerService, validatorService);
 
-    private boolean enabled;
+    private volatile boolean enabled;
 
     public InMemoryPersistenceProvider(int canonCacheMaxSize, int valCacheMaxSize, boolean recordStats) {
         if(recordStats) {

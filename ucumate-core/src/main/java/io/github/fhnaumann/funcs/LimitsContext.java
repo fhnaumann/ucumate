@@ -7,7 +7,7 @@ import java.util.function.Supplier;
 
 /**
  * The limits that apply to the current call. {@link UCUMService} sets its own limits for the duration of a call, because the
- * services it delegates to are shared between instances. Without a {@link UCUMService} the global configuration is used.
+ * services it delegates to don't know them. Without a {@link UCUMService} the global configuration is used.
  *
  * @author Felix Naumann
  */

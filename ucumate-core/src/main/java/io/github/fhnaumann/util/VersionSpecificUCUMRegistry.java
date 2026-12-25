@@ -5,7 +5,6 @@ import com.fasterxml.jackson.dataformat.xml.XmlMapper;
 import io.github.fhnaumann.builders.SoloTermBuilder;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
 import io.github.fhnaumann.funcs.Validator;
-import io.github.fhnaumann.funcs.ValidatorService;
 import io.github.fhnaumann.model.UCUMDefinition;
 import io.github.fhnaumann.model.UCUMExpression;
 import io.github.fhnaumann.model.UcumVersion;
@@ -20,13 +19,14 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
+ * Contains the definitions of a single UCUM version. All definitions are parsed with this version when the registry is
+ * created. It is read-only afterwards, so it can be used from several threads.
+ *
  * @author Felix Naumann
  */
 public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
 
     private static final Logger log = LoggerFactory.getLogger(VersionSpecificUCUMRegistry.class);
-
-    private static final ValidatorService validatorService = new Validator();
 
     private final UcumVersion version;
     private final UCUMDefinition.UCUMEssence ucumEssence;
@@ -34,7 +34,7 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
     private final Map<String, UCUMDefinition.BaseUnit> baseUnits;
     private final Map<String, UCUMDefinition.DefinedUnit> definedUnits;
 
-    private final Map<UCUMDefinition.DefinedUnit, UCUMExpression.Term> definedUnitSourceDefinitions;
+    private final Map<String, UCUMExpression.Term> definedUnitSourceDefinitions;
 
     public VersionSpecificUCUMRegistry(UcumVersion version) {
         this.version = version;
@@ -43,7 +43,8 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
         this.prefixes = identityFromList(ucumEssence.prefixes());
         this.baseUnits = identityFromList(ucumEssence.baseUnits());
         this.definedUnits = identityFromList(ucumEssence.definedUnits());
-        this.definedUnitSourceDefinitions = new HashMap<>();
+        this.definedUnitSourceDefinitions = definedUnits.values().stream()
+                .collect(Collectors.toUnmodifiableMap(UCUMDefinition.Concept::code, this::translateUnitInsideDefinedUnitToTerm));
     }
 
     @Override
@@ -107,14 +108,16 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
         return Optional.ofNullable(definedUnits.get(definedUnit));
     }
 
+    /**
+     * @throws IllegalArgumentException If the unit is not defined like this in this UCUM version.
+     */
     @Override
     public UCUMExpression.Term getDefinedUnitSourceDefinition(UCUMDefinition.DefinedUnit definedUnit, boolean enableMolarMassConversion) {
-        UCUMExpression.Term term = definedUnitSourceDefinitions.get(definedUnit);
-        if(term == null) {
-            term = translateUnitInsideDefinedUnitToTerm(definedUnit);
-            //System.out.println("translated " + definedUnit.code() + " to " + new PrettyPrinter(false, false, false).print(term));
-            definedUnitSourceDefinitions.put(definedUnit, term);
+        UCUMDefinition.DefinedUnit ownUnit = definedUnits.get(definedUnit.code());
+        if(ownUnit == null || !hasSameDefinition(ownUnit, definedUnit)) {
+            throw new IllegalArgumentException("'%s' is not defined like this in UCUM %s. Was the term parsed by a service with another UCUM version? Pass the unit as a string instead.".formatted(definedUnit.code(), version.getVersion()));
         }
+        UCUMExpression.Term term = definedUnitSourceDefinitions.get(definedUnit.code());
         if(definedUnit.code().equals("mol") && (enableMolarMassConversion && ConfigurationRegistry.get().isEnableMolMassConversion())) {
             log.debug("Changed the definition of mol (dimless) to have to point to g (mass). The required substance's molar mass has to be provided from the outer scope.");
             /*
@@ -125,6 +128,20 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
             return SoloTermBuilder.builder().withoutPrefix(getBaseUnit("g").orElseThrow()).noExpNoAnnot().asTerm().build();
         }
         return term;
+    }
+
+    /**
+     * Only compares what the results depend on. The names, symbols and case-insensitive codes of many units (i.e. <code>L</code>)
+     * differ between the UCUM versions even though the definition is the same.
+     */
+    private static boolean hasSameDefinition(UCUMDefinition.DefinedUnit unit1, UCUMDefinition.DefinedUnit unit2) {
+        if(unit1 == unit2) {
+            return true;
+        }
+        return unit1.getClass() == unit2.getClass()
+                && Objects.equals(unit1.value().unit(), unit2.value().unit())
+                && Objects.equals(unit1.value().conversionFactor(), unit2.value().conversionFactor())
+                && Objects.equals(unit1.value().function(), unit2.value().function());
     }
 
     @Override
@@ -165,7 +182,7 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
                 Fahrenheit is defined as "K/9" -> Only keep "K" because the "/9" is already accounted for manually in the conversion
 
                  */
-                UCUMExpression.Term term = ((Validator.Success) validatorService.validate(definedUnit.value().function().unit())).term();
+                UCUMExpression.Term term = parseDefinition(definedUnit.value().function().unit());
                 //UCUMExpression.Term extracted = new UnitExtractor().extractUnits(term);
                 //System.out.println(pp.print(term) + " is extracted to " + pp.print(extracted));
                 yield term;
@@ -187,7 +204,12 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
     }
 
     private UCUMExpression.Term handleCommon(UCUMDefinition.DefinedUnit definedUnit) {
-        return ((Validator.Success) validatorService.validate(definedUnit.value().unit())).term();
+        return parseDefinition(definedUnit.value().unit());
+    }
+
+    private UCUMExpression.Term parseDefinition(String definition) {
+        // only prefixes and units are looked up while parsing, and they are already loaded at this point
+        return Validator.parseByPassChecks(definition, this);
     }
 
     @Override
