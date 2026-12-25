@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851345956791">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851542867264">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851345956791" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851542867264" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851345956791" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851542867264" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -187,42 +187,46 @@ ucumate.cache.preheat=true
 ucumate.cache.preheat.override=false</code></pre>
 </doc-codeblock></div>
 <h3 id="properties-in-java-code">Properties in Java Code</h3>
-<p>Create a <code translate="no" v-pre>Properties</code> object and call <code translate="no" v-pre>initCache</code>.</p>
+<p>Create a <code translate="no" v-pre>Properties</code> object, convert it to a <code translate="no" v-pre>CacheConfiguration</code> and call <code translate="no" v-pre>initCache</code>. All values must be strings.
+Values of any other type (i.e. <code translate="no" v-pre>true</code> or <code translate="no" v-pre>10000</code>) are ignored and the default value is used instead.</p>
 <div id="properties-in-java-code-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-java"><code v-pre class="language-java">Properties props = new Properties();
-props.put(&quot;ucumate.cache.enable&quot;, true);
-props.put(&quot;ucumate.cache.maxCanonSize&quot;, 10000);
-props.put(&quot;ucumate.cache.maxValSize&quot;, 10000);
-props.put(&quot;ucumate.cache.recordStats&quot;, false);
-props.put(&quot;ucumate.cache.preheat&quot;, true);
-props.put(&quot;ucumate.cache.preheat.override&quot;, false);
+props.setProperty(&quot;ucumate.cache.enable&quot;, &quot;true&quot;);
+props.setProperty(&quot;ucumate.cache.maxCanonSize&quot;, &quot;10000&quot;);
+props.setProperty(&quot;ucumate.cache.maxValSize&quot;, &quot;10000&quot;);
+props.setProperty(&quot;ucumate.cache.recordStats&quot;, &quot;false&quot;);
+props.setProperty(&quot;ucumate.cache.preheat&quot;, &quot;true&quot;);
+props.setProperty(&quot;ucumate.cache.preheat.override&quot;, &quot;false&quot;);
 
-PersistenceRegistry.initCache(props);</code></pre>
+PersistenceRegistry.initCache(CacheConfiguration.fromProps(props));</code></pre>
 </doc-codeblock></div>
-<h3 id="builder-class">Builder Class</h3>
-<p>There is a fluent builder class to construct cache settings.</p>
-<div id="builder-class-code-1" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-java"><code v-pre class="language-java">Properties props = CacheConfig.builder()
-        .enable()
-        .size(10000, 10000)
-        .recordStats(false)
-        .preHeat(true)
-        .build();
+<h3 id="cacheconfiguration-record">CacheConfiguration Record</h3>
+<p>You can also create the <code translate="no" v-pre>CacheConfiguration</code> directly.</p>
+<div id="cacheconfiguration-record-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-java"><code v-pre class="language-java">CacheConfiguration cacheConfiguration = new CacheConfiguration(
+        true, // enable
+        10000, // maxCanonSize
+        10000, // maxValSize
+        false, // recordStats
+        true, // preheat
+        false, // preheatOverride
+        &quot;&quot; // preheatCodeFilename, empty if you don't have custom codes
+);
 
-PersistenceRegistry.initCache(props);</code></pre>
+PersistenceRegistry.initCache(cacheConfiguration);</code></pre>
 </doc-codeblock></div>
-<p>If you want save the cache between restarts you can add the <code translate="no" v-pre>ucumate-persistence</code> <a href="../persistence/">module</a> that ships with a sqlite database
-by default. When the app starts everything from the data storage will be loaded into the cache.</p>
+<p>If you want save the cache between restarts you can add the <code translate="no" v-pre>ucumate-persistence</code> <a href="../persistence/">module</a> and enable its SQLite
+provider or register a different one. When the app starts everything from the data storage will be loaded into the cache.</p>
 <p>Below are the properties to control the cache behaviour.</p>
-<retype-table copy-text="| Property Name                  | Default Value  | Description                                                                    |
-|--------------------------------|----------------|--------------------------------------------------------------------------------|
-| ucumate.cache.enable           | true           | Enables/Disables Cache                                                         |
-| ucumate.cache.maxCanonSize     | 10000          | Max size for Canonical Cache                                                   |
-| ucumate.cache.maxValSize       | 10000          | Max size for Validation Cache                                                  |
-| ucumate.cache.recordStats      | false          | Enables/Disables Caffeine Stats Tracking                                       |
-| ucumate.cache.preheat          | false          | Enables/Disables Preheating the Cache with Common Codes                        |
-| ucumate.cache.preheat.override | false          | Enables/Disables Overriding default Common Codes List with A Custom Codes List |
-| ucumate.cache.preheat.codes    | \&lt;empty list\&gt; | A List of Common Codes to be used for Preheating                               |">
+<retype-table copy-text="| Property Name                  | Default Value | Description                                                                                                                    |
+|--------------------------------|---------------|--------------------------------------------------------------------------------------------------------------------------------|
+| ucumate.cache.enable           | true          | Enables/Disables Cache                                                                                                         |
+| ucumate.cache.maxCanonSize     | 10000         | Max size for Canonical Cache                                                                                                   |
+| ucumate.cache.maxValSize       | 10000         | Max size for Validation Cache                                                                                                  |
+| ucumate.cache.recordStats      | false         | Enables/Disables Caffeine Stats Tracking                                                                                       |
+| ucumate.cache.preheat          | true          | Enables/Disables Preheating the Cache with Common Codes                                                                        |
+| ucumate.cache.preheat.override | false         | Enables/Disables Overriding default Common Codes List with A Custom Codes List                                                 |
+| ucumate.cache.preheat.codes    | \&lt;empty\&gt;     | Path to a file with Custom Codes to be used for Preheating. Either `.json` (an array of strings) or `.txt` (one code per line) |">
 <div class="table-wrapper scrollbar overflow-hidden">
 <table class="comfortable">
 <thead>
@@ -255,7 +259,7 @@ by default. When the app starts everything from the data storage will be loaded 
 </tr>
 <tr>
 <td>ucumate.cache.preheat</td>
-<td>false</td>
+<td>true</td>
 <td>Enables/Disables Preheating the Cache with Common Codes</td>
 </tr>
 <tr>
@@ -265,8 +269,8 @@ by default. When the app starts everything from the data storage will be loaded 
 </tr>
 <tr>
 <td>ucumate.cache.preheat.codes</td>
-<td>&lt;empty list&gt;</td>
-<td>A List of Common Codes to be used for Preheating</td>
+<td>&lt;empty&gt;</td>
+<td>Path to a file with Custom Codes to be used for Preheating. Either <code translate="no" v-pre>.json</code> (an array of strings) or <code translate="no" v-pre>.txt</code> (one code per line)</td>
 </tr>
 </tbody>
 </table>

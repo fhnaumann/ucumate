@@ -4,7 +4,7 @@ If you work with special units and need high precision during canonicalization o
 
 ```xml
 <dependency>
-    <groupId>com.github.fhnaumann.ucumate</groupId>
+    <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-core-exact-special-math</artifactId>
     <version>2.1.1</version>
 </dependency>

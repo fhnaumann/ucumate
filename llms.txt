@@ -3,7 +3,7 @@
 > ucumate is a developer-friendly Java library for working with units of measure based on the UCUM standard. At its core, it provides validation, canonicalization, conversion, and printing support with automatic caching.
 
 - [ucumate](https://fhnaumann.github.io/ucumate/home.md): ucumate
-- [Getting Started](https://fhnaumann.github.io/ucumate/getting_started.md): Use the UCUMService class to access the core functionality. This includes lookup, printing, validation, canonicalization and conversion.
+- [Getting Started](https://fhnaumann.github.io/ucumate/getting_started.md): Use the UCUMService class to access the core functionality. This includes printing, validation, canonicalization and conversion.
 - [Core Functionality](https://fhnaumann.github.io/ucumate/core-lib.md): The ucumate library has these core features:
 - [Cache](https://fhnaumann.github.io/ucumate/cache.md): By default, the core library has a built-in cache that is enabled. Any expression that is encountered during validation or canonicalization is being cached. If the cache is full then older entries will be removed.
 - [Input Limits](https://fhnaumann.github.io/ucumate/input_limits.md): Some inputs are valid UCUM syntax but take very long to canonicalize or convert, i.e. 10*999999 or [pi]99999. Very long or deeply nested units (i.e. thousands of parentheses) can also cause a StackOverflowError.

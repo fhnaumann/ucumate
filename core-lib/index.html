@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851345956791">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851542867264">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -45,12 +45,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851345956791" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851542867264" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851345956791" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851542867264" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -180,7 +180,6 @@
 <h1 id="core-functionality">Core Functionality</h1>
 <p>The ucumate library has these core features:</p>
 <ol>
-<li>Lookup of UCUM expressions</li>
 <li>Printing of UCUM expressions</li>
 <li>Validation of UCUM expressions</li>
 <li>Canonicalization of UCUM expressions</li>
@@ -191,17 +190,6 @@ together with switch pattern matching.</p>
 <p>By default, the core library caches validation and canonicalization results. Therefore, any subsequent calls to the same
 expressions lead to blazingly fast results. So the longer the app runs, the faster the answers on average get.
 You can <a href="../cache/">change these cache settings</a> if desired. You can also add <a href="../persistence/">persistent storage</a> if needed.</p>
-<h2 id="lookup">Lookup</h2>
-<p><code translate="no" v-pre>UCUMService#lookup</code> can be used to look up properties of a UCUM expression.
-UCUMExpression use the <doc-anchor-trigger to="#validation">validator result</doc-anchor-trigger>.</p>
-<div id="lookup-code-1" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-java"><code v-pre class="language-java">LookupService.LookupResult lookupResult = ucumService.lookup(input);
-String print = switch (lookupResult) {
-    case NoMatch noMatch -&gt; &quot;Failed to match a unit&quot;;
-    case DirectMatch directMatch -&gt; &quot;Direct match found!&quot;;
-    case MultipleMatches multipleMatches -&gt; &quot;Multiple matches found!&quot;;
-};</code></pre>
-</doc-codeblock></div>
 <h2 id="printing">Printing</h2>
 <p>Printing more detailed information about a given UCUM expression is very important. Currently, there are 4 print modes:</p>
 <ol>
@@ -221,7 +209,7 @@ String print = switch (lookupResult) {
 <div id="printing-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-java"><code v-pre class="language-java">System.out.println(ucumService.print(&quot;cm&quot;)); // cm
 // or when you have a parsed term object
-Term term = ...;
+Term term = ucumService.parseOrError(&quot;cm&quot;);
 System.out.println(ucumService.print(term));</code></pre>
 </doc-codeblock></div>
 <p>You may also specify the print mode with another parameter.</p>
@@ -234,8 +222,8 @@ System.out.println(ucumService.print(term));</code></pre>
 <div id="validation-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-java"><code v-pre class="language-java">ValidationResult valResult = ucumService.validate(&quot;cm.s&quot;);
 String print = switch(valResult) {
-    case Failure failure -&gt; &quot;Invalid input&quot;;
-    case Success sucess -&gt; ucumService.print(dimensionsMatch.term(), Printer.PrintType.EXPRESSIVE_UCUM_SYNTAX);
+    case ValidatorService.Failure failure -&gt; &quot;Invalid input&quot;;
+    case ValidatorService.Success success -&gt; ucumService.print(success.term(), Printer.PrintType.EXPRESSIVE_UCUM_SYNTAX);
 };
 System.out.println(print); // c (centi)m (meter).s (second)</code></pre>
 </doc-codeblock></div>
@@ -250,10 +238,10 @@ the parsed <code translate="no" v-pre>Term</code> and its canonicalization facto
 <div id="canonicalization-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-java"><code v-pre class="language-java">CanonicalizationResult canonResult = ucumService.canonicalize(&quot;[in_i]&quot;);
 String print = switch (canonResult) {
-    case FailedCanonicalization failedCanonicalization -&gt; &quot;Invalid input&quot;;
-    case Success dimensionsMatch -&gt; String.format(&quot;Canonicalization Factor: %s, Canonical Form: %s&quot;.formatted(dimensionsMatch.magnitude(), ucumService.print(dimensionsMatch.canonicalTerm())));
+    case CanonicalizerService.FailedCanonicalization failedCanonicalization -&gt; &quot;Invalid input&quot;;
+    case CanonicalizerService.Success success -&gt; &quot;Canonicalization Factor: %s, Canonical Form: %s&quot;.formatted(success.magnitude(), ucumService.print(success.canonicalTerm()));
 };
-System.out.println(print); // Canonicalization Factor: 0.0254, Canonical Form: m+1</code></pre>
+System.out.println(print); // Canonicalization Factor: 0.0254, Canonical Form: m</code></pre>
 </doc-codeblock></div>
 <h2 id="conversion">Conversion</h2>
 <p><code translate="no" v-pre>UCUMService#convert</code> can be used to convert any given UCUM expression to another. The result is either a <code translate="no" v-pre>Success</code> containing
@@ -261,8 +249,8 @@ the resulting conversion facor or a <code translate="no" v-pre>FailedConversion<
 <div id="conversion-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-java"><code v-pre class="language-java">ConversionResult convResult = ucumService.convert(&quot;[ft_i]&quot;, &quot;[in_i]&quot;);
 String print = switch (convResult) {
-    case FailedConversion failedConversion -&gt; &quot;Conversion failed&quot;;
-    case Success dimensionsMatch -&gt; &quot;1 [ft_i] is %s [in_i]&quot;.formatted(dimensionsMatch.conversionFactor());
+    case ConverterService.FailedConversion failedConversion -&gt; &quot;Conversion failed&quot;;
+    case ConverterService.Success success -&gt; &quot;1 [ft_i] is %s [in_i]&quot;.formatted(success.conversionFactor());
 };
 System.out.println(print); // 1 [ft_i] is 12 [in_i]</code></pre>
 </doc-codeblock></div>
@@ -275,7 +263,7 @@ System.out.println(print); // 1 [ft_i] is 12 [in_i]</code></pre>
             <div class="card-compact-header">
                 <span class="card-compact-title">Getting Started</span>
             </div>
-            <p class="card-compact-description">Use the UCUMService class to access the core functionality. This includes lookup, printing, validation, canonicalization and conversion.</p>
+            <p class="card-compact-description">Use the UCUMService class to access the core functionality. This includes printing, validation, canonicalization and conversion.</p>
         </div>
     </a>
 </div>

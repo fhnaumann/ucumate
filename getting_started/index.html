@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851345956791">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851542867264">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -13,7 +13,7 @@
     <!-- Primary Meta Tags -->
     <title>Getting Started</title>
     <meta name="title" content="Getting Started">
-    <meta name="description" content="Use the UCUMService class to access the core functionality. This includes lookup, printing, validation, canonicalization and conversion.">
+    <meta name="description" content="Use the UCUMService class to access the core functionality. This includes printing, validation, canonicalization and conversion.">
 
     <!-- Canonical -->
     <link rel="canonical" href="https://fhnaumann.github.io/ucumate/getting_started/">
@@ -23,7 +23,7 @@
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://fhnaumann.github.io/ucumate/getting_started/">
     <meta property="og:title" content="Getting Started">
-    <meta property="og:description" content="Use the UCUMService class to access the core functionality. This includes lookup, printing, validation, canonicalization and conversion.">
+    <meta property="og:description" content="Use the UCUMService class to access the core functionality. This includes printing, validation, canonicalization and conversion.">
     <meta property="og:site_name" content="Ucumate">
     <meta property="og:locale" content="en_US">
 
@@ -31,7 +31,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:url" content="https://fhnaumann.github.io/ucumate/getting_started/">
     <meta name="twitter:title" content="Getting Started">
-    <meta name="twitter:description" content="Use the UCUMService class to access the core functionality. This includes lookup, printing, validation, canonicalization and conversion.">
+    <meta name="twitter:description" content="Use the UCUMService class to access the core functionality. This includes printing, validation, canonicalization and conversion.">
 
     <!-- Alternate Markdown -->
     <link rel="alternate" type="text/markdown" href="https://fhnaumann.github.io/ucumate/getting_started.md">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851345956791" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851542867264" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851345956791" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851542867264" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -175,16 +175,15 @@
 <h2 id="add-dependency">Add dependency</h2>
 <div id="add-dependency-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-markup"><code v-pre class="language-markup">&lt;dependency&gt;
-    &lt;groupId&gt;com.github.fhnaumann.ucumate&lt;/groupId&gt;
+    &lt;groupId&gt;io.github.fhnaumann&lt;/groupId&gt;
     &lt;artifactId&gt;ucumate-core&lt;/artifactId&gt;
     &lt;version&gt;2.1.1&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
 </doc-codeblock></div>
 <h2 id="core-functionality">Core Functionality</h2>
-<p>Use the <code translate="no" v-pre>UCUMService</code> class to access the core functionality. This includes lookup, printing, validation, canonicalization and conversion.</p>
+<p>Use the <code translate="no" v-pre>UCUMService</code> class to access the core functionality. This includes printing, validation, canonicalization and conversion.</p>
 <div id="core-functionality-code-1" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-java"><code v-pre class="language-java">UCUMService ucumService = new UCUMService(); // default version is 2.2, but you can also specify a different version
-LookupResult lookupResult = ucumService.lookup(&quot;m&quot;);
+<pre translate="no" class="language-java"><code v-pre class="language-java">UCUMService ucumService = new UCUMService(); // default version is 2.3, but you can also specify a different version
 String print = ucumService.print(&quot;cm&quot;);
 ValidationResult valResult = ucumService.validate(&quot;cm&quot;);
 CanonicalizationResult canonResult = ucumService.canonicalize(&quot;[in_i]&quot;);

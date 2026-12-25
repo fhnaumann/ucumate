@@ -8,7 +8,7 @@ Add the additional dependency:
 
 ```xml
 <dependency>
-    <groupId>com.github.fhnaumann.ucumate</groupId>
+    <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-persistence</artifactId>
     <version>2.1.1</version>
 </dependency>
@@ -21,16 +21,30 @@ The module defines 4 persistence providers out of the box:
 * MySQL Provider
 * MongoDB Provider
 
-By default, the SQLite provider is enabled out of the box as soon as the `ucumate-persistence` dependency is added.
-If you want to use a different database option you can override the sqlite one with `PersistenceRegistry#register`.
+No provider is enabled by default: adding the `ucumate-persistence` dependency alone does not store anything. The module also
+does not include any database drivers, so you have to add the one for your database as well (i.e. `org.xerial:sqlite-jdbc` for SQLite).
+
+### SQLite
+
+Enable the SQLite provider in your `ucumate.properties` file:
+
+```properties
+ucumate.persistence.sqlite.enable=true
+# Optional, this is the default value
+ucumate.persistence.sqlite.dbpath=${user.dir}/ucumate.db
+```
+
+### Other Databases
+
+If you want to use a different database option, leave the SQLite provider disabled and register the provider with
+`PersistenceRegistry#register`.
 
 ```java
-// Make sure you added the ucumate-persistence dependency
-public static void main(String[] args) {
-    // Doing nothing uses the sqlite implementation
-    PersistenceRegistry.register("postgres", PersistenceProviderFactory.createPostgres(jdbcUrl, username, password));
-    // now any reads or writes will happen to the postgres db
-}
+// Make sure you added the ucumate-persistence dependency and the PostgreSQL driver
+Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+// null uses the default table names
+PersistenceRegistry.register("postgres", new PostgresPersistenceProvider(connection, null, null));
+// now any reads or writes will happen to the postgres db
 ```
 
 The library will write any encountered code

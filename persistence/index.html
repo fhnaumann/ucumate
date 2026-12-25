@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851345956791">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851542867264">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851345956791" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851542867264" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851345956791" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851345956791" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851542867264" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851542867264" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -178,7 +178,7 @@ codes will be read into the cache (if the cache is enabled).</p>
 <p>Add the additional dependency:</p>
 <div id="data-persistence-code-1" class="codeblock-wrapper"><doc-codeblock>
 <pre translate="no" class="language-markup"><code v-pre class="language-markup">&lt;dependency&gt;
-    &lt;groupId&gt;com.github.fhnaumann.ucumate&lt;/groupId&gt;
+    &lt;groupId&gt;io.github.fhnaumann&lt;/groupId&gt;
     &lt;artifactId&gt;ucumate-persistence&lt;/artifactId&gt;
     &lt;version&gt;2.1.1&lt;/version&gt;
 &lt;/dependency&gt;</code></pre>
@@ -190,15 +190,24 @@ codes will be read into the cache (if the cache is enabled).</p>
 <li>MySQL Provider</li>
 <li>MongoDB Provider</li>
 </ul>
-<p>By default, the SQLite provider is enabled out of the box as soon as the <code translate="no" v-pre>ucumate-persistence</code> dependency is added.
-If you want to use a different database option you can override the sqlite one with <code translate="no" v-pre>PersistenceRegistry#register</code>.</p>
-<div id="data-persistence-code-2" class="codeblock-wrapper"><doc-codeblock>
-<pre translate="no" class="language-java"><code v-pre class="language-java">// Make sure you added the ucumate-persistence dependency
-public static void main(String[] args) {
-    // Doing nothing uses the sqlite implementation
-    PersistenceRegistry.register(&quot;postgres&quot;, PersistenceProviderFactory.createPostgres(jdbcUrl, username, password));
-    // now any reads or writes will happen to the postgres db
-}</code></pre>
+<p>No provider is enabled by default: adding the <code translate="no" v-pre>ucumate-persistence</code> dependency alone does not store anything. The module also
+does not include any database drivers, so you have to add the one for your database as well (i.e. <code translate="no" v-pre>org.xerial:sqlite-jdbc</code> for SQLite).</p>
+<h3 id="sqlite">SQLite</h3>
+<p>Enable the SQLite provider in your <code translate="no" v-pre>ucumate.properties</code> file:</p>
+<div id="sqlite-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-properties"><code v-pre class="language-properties">ucumate.persistence.sqlite.enable=true
+# Optional, this is the default value
+ucumate.persistence.sqlite.dbpath=${user.dir}/ucumate.db</code></pre>
+</doc-codeblock></div>
+<h3 id="other-databases">Other Databases</h3>
+<p>If you want to use a different database option, leave the SQLite provider disabled and register the provider with
+<code translate="no" v-pre>PersistenceRegistry#register</code>.</p>
+<div id="other-databases-code-1" class="codeblock-wrapper"><doc-codeblock>
+<pre translate="no" class="language-java"><code v-pre class="language-java">// Make sure you added the ucumate-persistence dependency and the PostgreSQL driver
+Connection connection = DriverManager.getConnection(jdbcUrl, username, password);
+// null uses the default table names
+PersistenceRegistry.register(&quot;postgres&quot;, new PostgresPersistenceProvider(connection, null, null));
+// now any reads or writes will happen to the postgres db</code></pre>
 </doc-codeblock></div>
 <p>The library will write any encountered code
 into the provided storage. On read, it first looks through the cache (if enabled) and only if it can&#x27;t find it in the cache, it will query
