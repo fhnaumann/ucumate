@@ -169,4 +169,45 @@ public abstract class DBPersistenceIntegrationTestBase {
         assertThat(convert(UcumVersion.V2_2, "1", "ph", "lx")).isEqualTo(new PreciseDecimal("0.0001"));
         assertThat(convert(UcumVersion.V2_2, "1", "Torr", "Pa")).isEqualTo(new PreciseDecimal("133.322"));
     }
+
+    @ParameterizedTest
+    @MethodSource("provideStorageKeyMarkers")
+    public void input_containing_storage_key_markers_is_loaded(String input, boolean valid) {
+        validatorService.validate(input);
+
+        restartWithCache();
+
+        assertThat(PersistenceRegistry.getInstance().getAllValidated()).containsKey(ValKey.of(input, UcumVersion.getLatest()));
+        assertThat(validatorService.validateToBool(input)).isEqualTo(valid);
+    }
+
+    private static Stream<Arguments> provideStorageKeyMarkers() {
+        return Stream.of(
+                Arguments.of("::cfg=", false),
+                Arguments.of("::ver=", false),
+                Arguments.of("m::cfg=7::ver=2.3", false),
+                Arguments.of("{::cfg=}", true),
+                Arguments.of("m{::ver=2.1}", true)
+        );
+    }
+
+    @Test
+    public void unreadable_rows_are_skipped_when_loading() {
+        validatorService.validate("cm");
+        canonicalizerService.canonicalize("cm");
+        // Torr doesn't exist in 2.3, so neither of these rows can be parsed again
+        UCUMExpression.Term torr = Validator.parseByPassChecks("Torr", UcumVersion.V2_2);
+        Canonicalizer.CanonicalStepResult anyResult = PersistenceRegistry.getInstance().getCanonical(canonKey("cm", UcumVersion.V2_3));
+        PersistenceRegistry.getInstance().saveValidated(ValKey.of("Torr", UcumVersion.V2_3), new ValidatorService.ComplexSuccess(torr));
+        PersistenceRegistry.getInstance().saveCanonical(CanonKey.of(torr, UcumVersion.V2_3), anyResult);
+
+        assertDoesNotThrow(() -> restartWithCache());
+
+        assertThat(PersistenceRegistry.getInstance().getAllValidated())
+                .containsKey(ValKey.of("cm", UcumVersion.V2_3))
+                .doesNotContainKey(ValKey.of("Torr", UcumVersion.V2_3));
+        assertThat(PersistenceRegistry.getInstance().getAllCanonical())
+                .containsKey(canonKey("cm", UcumVersion.V2_3))
+                .doesNotContainKey(CanonKey.of(torr, UcumVersion.V2_3));
+    }
 }

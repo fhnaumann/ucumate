@@ -169,19 +169,23 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
 
             while (rs.next()) {
                 String key = rs.getString("unit_key");
-                ValKey valKey = ValKey.fromStorageKey(key);
-                boolean valid = rs.getBoolean("valid");
+                try {
+                    ValKey valKey = ValKey.fromStorageKey(key);
+                    boolean valid = rs.getBoolean("valid");
 
-                Validator.ValidationResult result;
-                if (valid) {
-                    UCUMExpression.Term parsed = Validator.parseByPassChecks(valKey.expression(), valKey.version());
-                    result = new ValidatorService.ComplexSuccess(parsed);
-                } else {
-                    result = new Validator.Failure();
+                    Validator.ValidationResult result;
+                    if (valid) {
+                        UCUMExpression.Term parsed = Validator.parseByPassChecks(valKey.expression(), valKey.version());
+                        result = new ValidatorService.ComplexSuccess(parsed);
+                    } else {
+                        result = new Validator.Failure();
+                    }
+                    resultMap.put(valKey, result);
+
+                    logger.debug("Loaded {} from data source into cache", key);
+                } catch (RuntimeException e) {
+                    logger.warn("Skipping row with key={} because it can't be read: {}", key, e.toString());
                 }
-                resultMap.put(ValKey.fromStorageKey(key), result);
-
-                logger.debug("Loaded {} from data source into cache", key);
             }
 
         } catch (SQLException e) {
@@ -202,34 +206,38 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
 
             while (rs.next()) {
                 String unitKey = rs.getString("unit_key");
-                CanonKey canonKey = CanonKey.fromStorageKey(unitKey);
-                String magnitudeStr = rs.getString("magnitude");
-                String cfPrefixStr = rs.getString("cfPrefix");
-                String termStr = rs.getString("term");
-                boolean special = rs.getBoolean("special");
-                UCUMExpression.Term term = Validator.parseCanonical(termStr, canonKey.version());
-                PreciseDecimal magnitude = new PreciseDecimal(magnitudeStr);
-                PreciseDecimal cfPrefix = new PreciseDecimal(cfPrefixStr);
+                try {
+                    CanonKey canonKey = CanonKey.fromStorageKey(unitKey);
+                    String magnitudeStr = rs.getString("magnitude");
+                    String cfPrefixStr = rs.getString("cfPrefix");
+                    String termStr = rs.getString("term");
+                    boolean special = rs.getBoolean("special");
+                    UCUMExpression.Term term = Validator.parseCanonical(termStr, canonKey.version());
+                    PreciseDecimal magnitude = new PreciseDecimal(magnitudeStr);
+                    PreciseDecimal cfPrefix = new PreciseDecimal(cfPrefixStr);
 
-                UCUMDefinition.UCUMFunction function = null;
-                if (special) {
-                    String name = rs.getString("specialName");
-                    String unit = rs.getString("specialUnit");
-                    String valueStr = rs.getString("specialValue");
-                    function = new UCUMDefinition.UCUMFunction(name, new PreciseDecimal(valueStr), unit);
+                    UCUMDefinition.UCUMFunction function = null;
+                    if (special) {
+                        String name = rs.getString("specialName");
+                        String unit = rs.getString("specialUnit");
+                        String valueStr = rs.getString("specialValue");
+                        function = new UCUMDefinition.UCUMFunction(name, new PreciseDecimal(valueStr), unit);
+                    }
+
+                    Canonicalizer.CanonicalStepResult step = new Canonicalizer.CanonicalStepResult(
+                            term,
+                            magnitude,
+                            cfPrefix,
+                            special,
+                            function
+                    );
+
+                    logger.debug("Loaded {} from data source into cache.", unitKey);
+
+                    resultMap.put(canonKey, step);
+                } catch (RuntimeException e) {
+                    logger.warn("Skipping row with key={} because it can't be read: {}", unitKey, e.toString());
                 }
-
-                Canonicalizer.CanonicalStepResult step = new Canonicalizer.CanonicalStepResult(
-                        term,
-                        magnitude,
-                        cfPrefix,
-                        special,
-                        function
-                );
-
-                logger.debug("Loaded {} from data source into cache.", unitKey);
-
-                resultMap.put(canonKey, step);
             }
 
         } catch (SQLException e) {

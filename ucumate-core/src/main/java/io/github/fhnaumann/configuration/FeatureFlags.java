@@ -104,8 +104,9 @@ public final class FeatureFlags {
     }
 
     public static ValKey fromStorageKey(String storageKey) {
-        int cfgIdx = storageKey.indexOf(DELIMITER);
-        int verIdx = storageKey.indexOf(VERSION_PREFIX);
+        // the expression is not escaped and may contain the markers as well, the actual ones are always the last ones
+        int cfgIdx = storageKey.lastIndexOf(DELIMITER);
+        int verIdx = storageKey.lastIndexOf(VERSION_PREFIX);
         if (cfgIdx == -1 || verIdx == -1) {
             throw new IllegalArgumentException("Invalid storage key format: " + storageKey);
         }
