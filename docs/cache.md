@@ -23,46 +23,50 @@ ucumate.cache.preheat.override=false
 ```
 ### Properties in Java Code
 
-Create a `Properties` object and call `initCache`.
+Create a `Properties` object, convert it to a `CacheConfiguration` and call `initCache`. All values must be strings.
+Values of any other type (i.e. `true` or `10000`) are ignored and the default value is used instead.
 
 ```java
 Properties props = new Properties();
-props.put("ucumate.cache.enable", true);
-props.put("ucumate.cache.maxCanonSize", 10000);
-props.put("ucumate.cache.maxValSize", 10000);
-props.put("ucumate.cache.recordStats", false);
-props.put("ucumate.cache.preheat", true);
-props.put("ucumate.cache.preheat.override", false);
+props.setProperty("ucumate.cache.enable", "true");
+props.setProperty("ucumate.cache.maxCanonSize", "10000");
+props.setProperty("ucumate.cache.maxValSize", "10000");
+props.setProperty("ucumate.cache.recordStats", "false");
+props.setProperty("ucumate.cache.preheat", "true");
+props.setProperty("ucumate.cache.preheat.override", "false");
 
-PersistenceRegistry.initCache(props);
+PersistenceRegistry.initCache(CacheConfiguration.fromProps(props));
 ```
 
-### Builder Class
+### CacheConfiguration Record
 
-There is a fluent builder class to construct cache settings.
+You can also create the `CacheConfiguration` directly.
 
 ```java
-Properties props = CacheConfig.builder()
-        .enable()
-        .size(10000, 10000)
-        .recordStats(false)
-        .preHeat(true)
-        .build();
+CacheConfiguration cacheConfiguration = new CacheConfiguration(
+        true, // enable
+        10000, // maxCanonSize
+        10000, // maxValSize
+        false, // recordStats
+        true, // preheat
+        false, // preheatOverride
+        "" // preheatCodeFilename, empty if you don't have custom codes
+);
 
-PersistenceRegistry.initCache(props);
+PersistenceRegistry.initCache(cacheConfiguration);
 ```
 
-If you want save the cache between restarts you can add the `ucumate-persistence` [module](persistence.md) that ships with a sqlite database
-by default. When the app starts everything from the data storage will be loaded into the cache.
+If you want save the cache between restarts you can add the `ucumate-persistence` [module](persistence.md) and enable its SQLite
+provider or register a different one. When the app starts everything from the data storage will be loaded into the cache.
 
 Below are the properties to control the cache behaviour.
 
-| Property Name                  | Default Value  | Description                                                                    |
-|--------------------------------|----------------|--------------------------------------------------------------------------------|
-| ucumate.cache.enable           | true           | Enables/Disables Cache                                                         |
-| ucumate.cache.maxCanonSize     | 10000          | Max size for Canonical Cache                                                   |
-| ucumate.cache.maxValSize       | 10000          | Max size for Validation Cache                                                  |
-| ucumate.cache.recordStats      | false          | Enables/Disables Caffeine Stats Tracking                                       |
-| ucumate.cache.preheat          | false          | Enables/Disables Preheating the Cache with Common Codes                        |
-| ucumate.cache.preheat.override | false          | Enables/Disables Overriding default Common Codes List with A Custom Codes List |
-| ucumate.cache.preheat.codes    | \<empty list\> | A List of Common Codes to be used for Preheating                               |
+| Property Name                  | Default Value | Description                                                                                                                    |
+|--------------------------------|---------------|--------------------------------------------------------------------------------------------------------------------------------|
+| ucumate.cache.enable           | true          | Enables/Disables Cache                                                                                                         |
+| ucumate.cache.maxCanonSize     | 10000         | Max size for Canonical Cache                                                                                                   |
+| ucumate.cache.maxValSize       | 10000         | Max size for Validation Cache                                                                                                  |
+| ucumate.cache.recordStats      | false         | Enables/Disables Caffeine Stats Tracking                                                                                       |
+| ucumate.cache.preheat          | true          | Enables/Disables Preheating the Cache with Common Codes                                                                        |
+| ucumate.cache.preheat.override | false         | Enables/Disables Overriding default Common Codes List with A Custom Codes List                                                 |
+| ucumate.cache.preheat.codes    | \<empty\>     | Path to a file with Custom Codes to be used for Preheating. Either `.json` (an array of strings) or `.txt` (one code per line) |
