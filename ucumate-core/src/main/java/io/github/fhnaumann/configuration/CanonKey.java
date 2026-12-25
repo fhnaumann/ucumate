@@ -13,6 +13,17 @@ public record CanonKey(UCUMExpression expression, FeatureFlags flags, UcumVersio
 
     private static final PrinterService printerService = new Printer();
 
+    /**
+     * @return The key for a persistent storage, with the feature flags of this key.
+     */
+    public String toStorageKey() {
+        return FeatureFlags.toStorageKey(printerService.print(expression, Printer.PrintType.UCUM_SYNTAX), flags, version);
+    }
+
+    /**
+     * @deprecated Use {@link #toStorageKey()}. Other feature flags than the ones of this key store the value under the wrong key.
+     */
+    @Deprecated
     public String toStorageKey(FeatureFlags flags) {
         return FeatureFlags.toStorageKey(printerService.print(expression, Printer.PrintType.UCUM_SYNTAX), flags, version);
     }

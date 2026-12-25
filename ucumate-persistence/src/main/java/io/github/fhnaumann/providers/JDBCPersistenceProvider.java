@@ -1,7 +1,6 @@
 package io.github.fhnaumann.providers;
 
 import io.github.fhnaumann.configuration.CanonKey;
-import io.github.fhnaumann.configuration.FeatureFlagsContext;
 import io.github.fhnaumann.configuration.ValKey;
 import io.github.fhnaumann.funcs.Canonicalizer;
 import io.github.fhnaumann.funcs.PrinterService;
@@ -69,7 +68,7 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     @Override
     public void saveCanonical(CanonKey key, Canonicalizer.CanonicalStepResult value) {
         try (PreparedStatement stmt = connection.prepareStatement(getCanonicalUpsertQuery())) {
-            String keyString  = key.toStorageKey(FeatureFlagsContext.get());
+            String keyString  = key.toStorageKey();
             stmt.setString(1, keyString);
             stmt.setString(2, value.magnitude().toString());
             stmt.setString(3, value.cfPrefix().toString());
@@ -97,7 +96,7 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public Canonicalizer.CanonicalStepResult getCanonical(CanonKey key) {
         try (PreparedStatement stmt = connection.prepareStatement(
                 "SELECT * FROM " + canonicalTableName + " WHERE unit_key = ?")) {
-            String keyString = key.toStorageKey(FeatureFlagsContext.get());
+            String keyString = key.toStorageKey();
             stmt.setString(1, keyString);
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
@@ -128,7 +127,7 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     @Override
     public void saveValidated(ValKey key, ValidatorService.ValidationResult value) {
         try (PreparedStatement stmt = connection.prepareStatement(getValidateUpsertQuery())) {
-            stmt.setString(1, key.toStorageKey(FeatureFlagsContext.get()));
+            stmt.setString(1, key.toStorageKey());
             stmt.setBoolean(2, switch (value) {
                 case ValidatorService.Failure failure -> false;
                 case ValidatorService.Success success -> true;
@@ -144,7 +143,7 @@ public abstract class JDBCPersistenceProvider implements PersistenceProvider {
     public Validator.ValidationResult getValidated(ValKey key) {
         try (PreparedStatement stmt = connection.prepareStatement(
                 "SELECT valid FROM " + validateTableName + " WHERE unit_key = ?")) {
-            stmt.setString(1, key.toStorageKey(FeatureFlagsContext.get()));
+            stmt.setString(1, key.toStorageKey());
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
                 boolean valid = rs.getBoolean("valid");
