@@ -13,6 +13,9 @@ public class ConnectionPoolFactory {
     private ConnectionPoolFactory() {
     }
 
+    /**
+     * @return The pool for this URL and user. It is shared by all callers until it is closed, i.e. with {@link #shutdownAll()}.
+     */
     public static synchronized HikariDataSource getOrCreate(String jdbcUrl, String username, String password) {
         String key = jdbcUrl + "|" + username;
         HikariDataSource existing = pools.get(key);
@@ -26,6 +29,15 @@ public class ConnectionPoolFactory {
             }
         }
 
+        HikariDataSource newDs = create(jdbcUrl, username, password);
+        pools.put(key, newDs);
+        return newDs;
+    }
+
+    /**
+     * @return A new pool that is not shared. The caller has to close it.
+     */
+    public static HikariDataSource create(String jdbcUrl, String username, String password) {
         HikariConfig config = new HikariConfig();
         config.setJdbcUrl(jdbcUrl);
         config.setUsername(username);
@@ -35,14 +47,14 @@ public class ConnectionPoolFactory {
         config.setMinimumIdle(2);
         config.setIdleTimeout(30000);
         config.setConnectionTimeout(10000);
-        config.setPoolName("UCUMatePool-" + key.hashCode());
+        config.setPoolName("UCUMatePool-" + (jdbcUrl + "|" + username).hashCode());
 
-        HikariDataSource newDs = new HikariDataSource(config);
-        pools.put(key, newDs);
-        return newDs;
+        return new HikariDataSource(config);
     }
 
-
+    /**
+     * Closes all pools from {@link #getOrCreate(String, String, String)}.
+     */
     public static void shutdownAll() {
         pools.values().forEach(HikariDataSource::close);
     }

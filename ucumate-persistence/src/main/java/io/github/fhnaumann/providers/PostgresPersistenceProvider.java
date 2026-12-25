@@ -1,16 +1,14 @@
 package io.github.fhnaumann.providers;
 
-import io.github.fhnaumann.model.UcumVersion;
-
-import java.sql.Connection;
+import javax.sql.DataSource;
 
 /**
  * @author Felix Naumann
  */
 public class PostgresPersistenceProvider extends JDBCPersistenceProvider {
 
-    public PostgresPersistenceProvider(Connection connection, String canonicalTableName, String validateTableName) {
-        super(connection, canonicalTableName, validateTableName);
+    public PostgresPersistenceProvider(DataSource dataSource, String canonicalTableName, String validateTableName) {
+        super(dataSource, canonicalTableName, validateTableName);
     }
 
     @Override

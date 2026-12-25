@@ -168,13 +168,13 @@ public class PersistenceRegistry implements PersistenceProvider {
 
     public static synchronized void searchSPI() {
         if(ConfigurationRegistry.get().isEnableSQLitePersistence()) {
-            ServiceLoader.load(PersistenceProvider.class).forEach(persistenceProvider -> {
-                boolean isSQLite = SQLITE_PROVIDER_CLASS_NAME.equals(persistenceProvider.getClass().getName());
-                String name = isSQLite ? SQLITE_PROVIDER_NAME : persistenceProvider.getClass().getSimpleName();
-                // only overwrite if not already exists
+            ServiceLoader.load(PersistenceProvider.class).stream().forEach(discovered -> {
+                boolean isSQLite = SQLITE_PROVIDER_CLASS_NAME.equals(discovered.type().getName());
+                String name = isSQLite ? SQLITE_PROVIDER_NAME : discovered.type().getSimpleName();
+                // only overwrite if not already exists, and don't create a provider (with its connections) just to discard it
                 if(additionalProviders.get(name) == null) {
                     // don't use register, discovered providers should not replace each other depending on their order
-                    addProvider(name, persistenceProvider);
+                    addProvider(name, discovered.get());
                 }
             });
         }

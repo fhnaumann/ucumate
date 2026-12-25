@@ -10,6 +10,7 @@ import io.github.fhnaumann.persistence.PersistenceRegistry;
 import io.github.fhnaumann.providers.JDBCPersistenceProvider;
 import org.junit.jupiter.api.Test;
 
+import javax.sql.DataSource;
 import java.sql.Connection;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -28,12 +29,42 @@ public abstract class JDBCPersistenceIntegrationTestBase extends DBPersistenceIn
     private static final String CANONICAL_TABLE = "custom_canonical";
     private static final String VALIDATE_TABLE = "custom_validate";
 
-    protected abstract Connection connect() throws SQLException;
-    protected abstract JDBCPersistenceProvider createProvider(Connection connection, String canonicalTableName, String validateTableName);
+    protected abstract DataSource dataSource();
+    protected abstract JDBCPersistenceProvider createProvider(DataSource dataSource, String canonicalTableName, String validateTableName);
+
+    @Override
+    protected void registerPersistenceProvider() {
+        PersistenceRegistry.register("jdbc", createProvider(dataSource(), null, null));
+    }
+
+    @Override
+    protected void clearDatabaseState() {
+        execute("DROP TABLE IF EXISTS ucumate_canonical", "DROP TABLE IF EXISTS ucumate_validate");
+    }
+
+    @Override
+    protected void corruptStoredRows() {
+        execute("UPDATE ucumate_canonical SET magnitude = '42'", "UPDATE ucumate_validate SET valid = FALSE");
+    }
+
+    @Override
+    protected void removeStorageFormat() {
+        execute("DELETE FROM ucumate_canonical WHERE unit_key LIKE '::format=%'", "DELETE FROM ucumate_validate WHERE unit_key LIKE '::format=%'");
+    }
+
+    protected void execute(String... statements) {
+        try (Connection connection = dataSource().getConnection(); Statement stmt = connection.createStatement()) {
+            for(String statement : statements) {
+                stmt.execute(statement);
+            }
+        } catch (SQLException e) {
+            throw new IllegalStateException(e);
+        }
+    }
 
     @Test
     public void custom_tables_are_created_and_loaded() throws SQLException {
-        dropTables("ucumate_canonical", "ucumate_validate");
+        clearDatabaseState();
         try {
             registerWithCustomTables();
             new Canonicalizer(new Printer(), new Validator()).canonicalize("17.[ft_i]");
@@ -45,30 +76,18 @@ public abstract class JDBCPersistenceIntegrationTestBase extends DBPersistenceIn
             assertThat(PersistenceRegistry.getInstance().getAllCanonical()).containsKey(CanonKey.of(parse("17.[ft_i]"), UcumVersion.getLatest()));
         } finally {
             PersistenceRegistry.getInstance().close();
-            dropTables(CANONICAL_TABLE, VALIDATE_TABLE);
+            execute("DROP TABLE IF EXISTS " + CANONICAL_TABLE, "DROP TABLE IF EXISTS " + VALIDATE_TABLE);
         }
     }
 
     private void registerWithCustomTables() {
-        try {
-            PersistenceRegistry.getInstance().close();
-            PersistenceRegistry.register("custom", createProvider(connect(), CANONICAL_TABLE, VALIDATE_TABLE));
-        } catch (SQLException e) {
-            throw new RuntimeException(e);
-        }
-    }
-
-    private void dropTables(String... tables) throws SQLException {
-        try (Connection connection = connect(); Statement stmt = connection.createStatement()) {
-            for(String table : tables) {
-                stmt.execute("DROP TABLE IF EXISTS " + table);
-            }
-        }
+        PersistenceRegistry.getInstance().close();
+        PersistenceRegistry.register("custom", createProvider(dataSource(), CANONICAL_TABLE, VALIDATE_TABLE));
     }
 
     private List<String> tables() throws SQLException {
         List<String> tables = new ArrayList<>();
-        try (Connection connection = connect();
+        try (Connection connection = dataSource().getConnection();
              ResultSet rs = connection.getMetaData().getTables(connection.getCatalog(), null, "%", new String[] {"TABLE"})) {
             while (rs.next()) {
                 tables.add(rs.getString("TABLE_NAME"));

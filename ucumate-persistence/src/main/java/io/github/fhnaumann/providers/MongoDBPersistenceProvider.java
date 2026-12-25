@@ -24,6 +24,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static com.mongodb.client.model.Filters.eq;
+import static com.mongodb.client.model.Filters.ne;
 
 /**
  * @author Felix Naumann
@@ -43,6 +44,18 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
         MongoDatabase db = client.getDatabase(dbName);
         this.canonicalColl = db.getCollection("ucumate_canonical");
         this.validationColl = db.getCollection("ucumate_validate");
+        prepareCollection(canonicalColl, "unit_key");
+        prepareCollection(validationColl, "key");
+    }
+
+    private static void prepareCollection(MongoCollection<Document> collection, String keyField) {
+        if(collection.find(eq(keyField, StorageFormat.MARKER_KEY)).first() != null) {
+            return;
+        }
+        if(collection.deleteMany(new Document()).getDeletedCount() > 0) {
+            logger.warn("Deleted all documents in {} because they were stored by another ucumate version. They are calculated again when they are needed.", collection.getNamespace());
+        }
+        collection.insertOne(new Document(keyField, StorageFormat.MARKER_KEY));
     }
 
     @Override
@@ -93,7 +106,7 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
     public Map<CanonKey, Canonicalizer.CanonicalStepResult> getAllCanonical() {
         Map<CanonKey, Canonicalizer.CanonicalStepResult> resultMap = new HashMap<>();
 
-        for (Document doc : canonicalColl.find()) {
+        for (Document doc : canonicalColl.find(ne("unit_key", StorageFormat.MARKER_KEY))) {
             String unitKey = doc.getString("unit_key");
             try {
                 CanonKey canonKey = CanonKey.fromStorageKey(unitKey);
@@ -151,7 +164,7 @@ public class MongoDBPersistenceProvider implements PersistenceProvider {
     public Map<ValKey, ValidatorService.ValidationResult> getAllValidated() {
         Map<ValKey, ValidatorService.ValidationResult> resultMap = new HashMap<>();
 
-        for(Document doc : validationColl.find()) {
+        for(Document doc : validationColl.find(ne("key", StorageFormat.MARKER_KEY))) {
             String key = doc.getString("key");
             try {
                 ValKey valKey = ValKey.fromStorageKey(key);

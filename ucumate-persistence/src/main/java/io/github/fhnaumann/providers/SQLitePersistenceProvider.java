@@ -1,27 +1,43 @@
 package io.github.fhnaumann.providers;
 
+import com.zaxxer.hikari.HikariDataSource;
 import io.github.fhnaumann.ConnectionPoolFactory;
 import io.github.fhnaumann.configuration.ConfigurationRegistry;
-import io.github.fhnaumann.model.UcumVersion;
 
-import java.sql.Connection;
-import java.sql.SQLException;
+import javax.sql.DataSource;
 
 /**
  * @author Felix Naumann
  */
 public class SQLitePersistenceProvider extends JDBCPersistenceProvider {
 
+    /**
+     * Only set if this provider created the pool itself.
+     */
+    private final HikariDataSource ownPool;
 
-    public SQLitePersistenceProvider() throws SQLException {
-        super(
-                ConnectionPoolFactory.getOrCreate("jdbc:sqlite:%s".formatted(ConfigurationRegistry.get().getSqliteDBPath()), "", "").getConnection(),
-                null,
-                null);
+    /**
+     * Uses the database file in the global configuration. The connections are closed with this provider.
+     */
+    public SQLitePersistenceProvider() {
+        this(ConnectionPoolFactory.create("jdbc:sqlite:" + ConfigurationRegistry.get().getSqliteDBPath(), "", ""));
     }
 
-    public SQLitePersistenceProvider( Connection connection, String canonicalTableName, String validateTableName) {
-        super(connection, canonicalTableName, validateTableName);
+    private SQLitePersistenceProvider(HikariDataSource ownPool) {
+        super(ownPool, null, null);
+        this.ownPool = ownPool;
+    }
+
+    public SQLitePersistenceProvider(DataSource dataSource, String canonicalTableName, String validateTableName) {
+        super(dataSource, canonicalTableName, validateTableName);
+        this.ownPool = null;
+    }
+
+    @Override
+    public void close() {
+        if(ownPool != null) {
+            ownPool.close();
+        }
     }
 
     @Override
