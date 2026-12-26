@@ -80,6 +80,7 @@ A service throws an `IllegalArgumentException` if a parsed term contains a unit 
 | Results too large for a `double`, i.e. `kB` | an exception | `NotCalculable`, or a result with the [exact math module](exact_math.md) |
 | Very small results, i.e. `fm3` in `Gm3` | rounded to `0` | `1e-72` |
 | Blank value, i.e. `convert("", "m", "cm")` | `0` | an `IllegalArgumentException` |
+| `%`, `10*`, `[ppm]`, ... in an annotation, i.e. `mg{10*6}` | invalid | valid |
 
 ## Changes that cause compile errors
 
