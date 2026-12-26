@@ -54,6 +54,9 @@ PersistenceRegistry.register("postgres", new PostgresPersistenceProvider(dataSou
 A connection is borrowed from the `DataSource` for every read and write. Use a connection pool, otherwise a new connection is
 opened every time. The `DataSource` is not closed when the provider is replaced or unregistered.
 
+MySQL limits the length of a key. Units with more than about 750 characters (including annotations) are not stored there, they are
+calculated again when they are needed.
+
 The library will write any encountered code
 into the provided storage. On read, it first looks through the cache (if enabled) and only if it can't find it in the cache, it will query
 the data storage for it. If it's not in there yet, then it will be calculated once and stored both in cache (if enabled)
