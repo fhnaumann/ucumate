@@ -16,7 +16,7 @@ Below are the properties to control the limits.
 | Property Name                   | Default Value | Description                                                                                                  |
 |---------------------------------|---------------|--------------------------------------------------------------------------------------------------------------|
 | ucumate.limits.enable           | true          | Enables/Disables the Limits                                                                                  |
-| ucumate.limits.maxUnitLength    | 1000          | Max length of a unit. Text inside annotations (`{...}`) is not counted                                       |
+| ucumate.limits.maxUnitLength    | 1000          | Max length of a unit. Text inside annotations (`{...}`) is counted as well                                   |
 | ucumate.limits.maxTotalExponent | 300           | Max sum of all exponents in a unit (ignoring the sign). A unit without an exponent counts as 1, i.e. `m2/s` is 3 |
 | ucumate.limits.maxValueDigits   | 1000          | Max number of digits of a value (input, or calculated for a special unit), i.e. `5e3` (= `5000`) has 4 digits |
 

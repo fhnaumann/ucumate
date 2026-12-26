@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="color-scheme" content="light dark">
     <meta name="turbo-root" content="/ucumate">
-    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851555012869">
+    <meta name="turbo-cache-control" content="no-cache" data-turbo-track="reload" data-track-token="4.6.0.851610207640">
 
     <!-- See retype.com -->
     <meta name="generator" content="Retype 4.6.0">
@@ -39,12 +39,12 @@
     <script data-cfasync="false">(function(){var cl=document.documentElement.classList,ls=localStorage.getItem("retype_scheme"),hd=cl.contains("dark"),hl=cl.contains("light"),wm=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;if(ls==="dark"||(!ls&&wm&&!hd&&!hl)){cl.remove("light");cl.add("dark")}else if(ls==="light"||(!ls&&!wm&&!hd&&!hl)){cl.remove("dark");cl.add("light")}})();</script>
 
     <link id="retype-favicon" rel="icon" href="../static/favicon.png" />
-    <link href="../resources/css/retype.css?v=4.6.0.851555012869" rel="stylesheet">
+    <link href="../resources/css/retype.css?v=4.6.0.851610207640" rel="stylesheet">
 
-    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851555012869" data-turbo-eval="false" defer></script>
+    <script data-cfasync="false" src="../resources/js/config.js?v=4.6.0.851610207640" data-turbo-eval="false" defer></script>
     <script data-cfasync="false" src="../resources/js/retype.js?v=4.6.0" data-turbo-eval="false" defer></script>
-    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851555012869" data-turbo-eval="false" defer></script>
-    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851555012869" defer></script>
+    <script id="lunr-js" data-cfasync="false" src="../resources/js/lunr.js?v=4.6.0.851610207640" data-turbo-eval="false" defer></script>
+    <script id="prism-js" data-cfasync="false" src="../resources/js/prism.js?v=4.6.0.851610207640" defer></script>
 </head>
 <body>
     <div id="retype-app" class="relative text-base antialiased text-base-text bg-base-bg font-body">
@@ -227,7 +227,10 @@ instead of the configured one.</p>
 | Special unit multiplied with another unit, i.e. `Cel.m` | valid | invalid, only factors are allowed, i.e. `5.Cel` |
 | Undefined results, i.e. `m/0` or `0 mol/l` in `[pH]` | an exception or `0` | `NotCalculable` |
 | Results too large for a `double`, i.e. `kB` | an exception | `NotCalculable`, or a result with the [exact math module](exact_math.md) |
-| Very small results, i.e. `fm3` in `Gm3` | rounded to `0` | `1e-72` |">
+| Very small results, i.e. `fm3` in `Gm3` | rounded to `0` | `1e-72` |
+| Blank value, i.e. `convert(&quot;&quot;, &quot;m&quot;, &quot;cm&quot;)` | `0` | an `IllegalArgumentException` |
+| `%`, `10*`, `[ppm]`, ... in an annotation, i.e. `mg{10*6}` | invalid | valid |
+| Unit longer than the [limit](input_limits.md) because of its annotation | valid | invalid, annotations are counted as well |">
 <div class="table-wrapper scrollbar overflow-hidden">
 <table class="comfortable">
 <thead>
@@ -257,6 +260,21 @@ instead of the configured one.</p>
 <td>Very small results, i.e. <code translate="no" v-pre>fm3</code> in <code translate="no" v-pre>Gm3</code></td>
 <td>rounded to <code translate="no" v-pre>0</code></td>
 <td><code translate="no" v-pre>1e-72</code></td>
+</tr>
+<tr>
+<td>Blank value, i.e. <code translate="no" v-pre>convert(&quot;&quot;, &quot;m&quot;, &quot;cm&quot;)</code></td>
+<td><code translate="no" v-pre>0</code></td>
+<td>an <code translate="no" v-pre>IllegalArgumentException</code></td>
+</tr>
+<tr>
+<td><code translate="no" v-pre>%</code>, <code translate="no" v-pre>10*</code>, <code translate="no" v-pre>[ppm]</code>, ... in an annotation, i.e. <code translate="no" v-pre>mg{10*6}</code></td>
+<td>invalid</td>
+<td>valid</td>
+</tr>
+<tr>
+<td>Unit longer than the <a href="../input_limits/">limit</a> because of its annotation</td>
+<td>valid</td>
+<td>invalid, annotations are counted as well</td>
 </tr>
 </tbody>
 </table>
