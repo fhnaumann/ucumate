@@ -80,8 +80,12 @@ withinSbSymbol
     | '}'
     ;
 
+// The lexer matches the longest token, so i.e. "10*" or "%" are never split into the symbols of withinCbOrSbSymbol
 withinCbSymbol
     : withinCbOrSbSymbol
+    | dimlessUnit
+    | 'g%'
+    | '%[slope]'
     | ' '
     | '['
     | ']'

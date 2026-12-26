@@ -44,6 +44,7 @@ public interface ConverterService extends UcumVersioning, QuickParse {
      * @param from The term that is converted from as a string. Will be validated first.
      * @param to The term that is converted to as a string. Will be validated first.
      * @return A ConversionResult either containing the resulting conversion factor or an error with more details.
+     * @throws IllegalArgumentException If the factor is blank or not a number (i.e. <code>1,5</code>).
      *
      * @see Converter.ConversionResult
      * @see UCUMService#convert(PreciseDecimal, UCUMExpression.Term, UCUMExpression.Term)
@@ -127,6 +128,7 @@ public interface ConverterService extends UcumVersioning, QuickParse {
      * @param to The term that is converted to as a string. Will be validated first.
      * @param substanceMolMassCoeff The additional substance's molar mass coefficient. If not null (and globally enabled), then it will convert mole to a mass unit.
      * @return A ConversionResult either containing the resulting conversion factor or an error with more details.
+     * @throws IllegalArgumentException If the factor is blank or not a number (i.e. <code>1,5</code>).
      */
     public default ConverterService.ConversionResult convert(String factor, String from, String to, String substanceMolMassCoeff) {
         /*

@@ -67,9 +67,7 @@ public class TestLimits {
                 Arguments.of("5e1000000", "g", "mg"),
                 Arguments.of("1".repeat(100_000), "g", "mg"),
                 Arguments.of("5", "(".repeat(5000) + "m" + ")".repeat(5000), "m"),
-                Arguments.of("5", "m" + ".m".repeat(20_000), "m"),
-                // curly braces within square brackets are not an annotation and must be counted
-                Arguments.of("5", "[{]" + ".m".repeat(5000), "m")
+                Arguments.of("5", "m" + ".m".repeat(20_000), "m")
         );
     }
 
@@ -89,9 +87,12 @@ public class TestLimits {
     }
 
     @Test
-    public void annotation_text_does_not_count_towards_the_length() {
-        String unit = "m{" + "x".repeat(5000) + "}";
-        assertThat(service.convert(unit, "cm")).isInstanceOf(ConverterService.Success.class);
+    public void annotation_text_counts_towards_the_length() {
+        String longestUnit = "m{" + "x".repeat(997) + "}";
+        assertThat(service.convert(longestUnit, "cm")).isInstanceOf(ConverterService.Success.class);
+        String tooLongUnit = "m{" + "x".repeat(998) + "}";
+        assertThat(service.convert(tooLongUnit, "cm")).isInstanceOf(ValidatorService.LimitExceeded.class);
+        assertThat(service.validateToBool(tooLongUnit)).isFalse();
     }
 
     @Test
@@ -140,7 +141,6 @@ public class TestLimits {
         UCUMService strict = new UCUMService(UcumVersion.getLatest(), new Limits(true, 20, 5, 10));
         assertThat(strict.canonicalize("m5")).isInstanceOf(CanonicalizerService.Success.class);
         assertThat(strict.canonicalize("m6")).isInstanceOf(ValidatorService.LimitExceeded.class);
-        assertThat(strict.canonicalize("m{" + "x".repeat(50) + "}.s")).isInstanceOf(CanonicalizerService.Success.class);
         assertThat(strict.validateToBool("m" + ".m".repeat(10))).isFalse();
         assertThat(strict.convert("12345678901", "m", "m")).isInstanceOf(ValidatorService.LimitExceeded.class);
     }

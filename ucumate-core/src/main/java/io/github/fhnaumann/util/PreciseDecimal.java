@@ -72,7 +72,7 @@ public class PreciseDecimal {
      *         the string representation of the number (e.g. "2.0", "0.001", "2")
      *
      * @throws IllegalArgumentException
-     *         if the string is not a valid decimal.
+     *         if the string is null, blank or not a valid decimal.
      */
     public PreciseDecimal(String s) {
         this(s, false); // assume unlimited precision (for now, might flip this later)
@@ -83,13 +83,13 @@ public class PreciseDecimal {
             throw new IllegalArgumentException("Input string cannot be null");
         }
         s = s.trim();
+        if(s.isEmpty()) {
+            throw new IllegalArgumentException("Input string cannot be blank");
+        }
         // Check if the number is negative; ignore the leading '-' for parsing the digit counts.
         boolean isNegative = s.startsWith("-");
         String abs = isNegative ? s.substring(1) : s;
         s = s.replaceFirst("^0+(?=\\d)", ""); // remove leading 0s, but keep the last one (i.e. "0.5" or "0e3")
-        if(s.isEmpty()) {
-            s = "0"; // If removing leading 0s results in an empty string, then that means it was exactly the number 0
-        }
         this.value = new BigDecimal(s);
         if(!limited) {
             this.limited = false;

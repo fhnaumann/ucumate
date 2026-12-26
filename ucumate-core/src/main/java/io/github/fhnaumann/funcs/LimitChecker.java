@@ -22,17 +22,13 @@ public final class LimitChecker {
     }
 
     /**
-     * Checks the length of a unit code before it is parsed. Text within annotations does not count towards the length.
+     * Checks the length of a unit code before it is parsed, including the text within annotations.
      */
     public static Optional<String> checkUnit(String input, Limits limits) {
         if(!limits.enable() || input == null || input.length() <= limits.maxUnitLength()) {
             return Optional.empty();
         }
-        int length = lengthWithoutAnnotationText(input);
-        if(length > limits.maxUnitLength()) {
-            return Optional.of("Unit is %d characters long (without annotation text), the limit is %d.".formatted(length, limits.maxUnitLength()));
-        }
-        return Optional.empty();
+        return Optional.of("Unit is %d characters long, the limit is %d.".formatted(input.length(), limits.maxUnitLength()));
     }
 
     /**
@@ -130,38 +126,5 @@ public final class LimitChecker {
         long scale = value.scale();
         // negative scale: trailing zeros (5e3 -> 5000), scale larger than precision: leading zeros (1e-3 -> 0.001)
         return scale < 0 ? precision - scale : Math.max(precision, scale);
-    }
-
-    /**
-     * Annotation text is a single token for the parser and does not cause any further processing cost. Only text that
-     * the parser also treats as an annotation is skipped: Curly braces inside square brackets are part of the unit
-     * symbol, and an annotation that is never closed is counted in full.
-     */
-    private static int lengthWithoutAnnotationText(String input) {
-        int length = 0;
-        int i = 0;
-        while(i < input.length()) {
-            char c = input.charAt(i);
-            if(c == '[') {
-                int end = input.indexOf(']', i + 1);
-                end = end == -1 ? input.length() - 1 : end;
-                length += end - i + 1;
-                i = end + 1;
-            }
-            else if(c == '{') {
-                int end = input.indexOf('}', i + 1);
-                if(end == -1) {
-                    length += input.length() - i;
-                    break;
-                }
-                length += 2; // only count the braces
-                i = end + 1;
-            }
-            else {
-                length++;
-                i++;
-            }
-        }
-        return length;
     }
 }

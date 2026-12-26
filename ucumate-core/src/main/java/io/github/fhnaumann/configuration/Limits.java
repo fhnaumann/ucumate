@@ -11,7 +11,7 @@ import java.util.Properties;
  * <code>ucumate.limits.enable=false</code> to process any input regardless of its cost.
  *
  * @param enable Whether the limits are enforced at all.
- * @param maxUnitLength The maximum length of a unit code. Text within annotations (<code>{...}</code>) is not counted.
+ * @param maxUnitLength The maximum length of a unit code. Text within annotations (<code>{...}</code>) is counted as well.
  *                      The default of 1000 is safe for the JVM default thread stack size (1 MB). Lower it if units are
  *                      processed on threads with a smaller stack.
  * @param maxTotalExponent The maximum sum of the absolute exponents of all components in a unit. A component without an
