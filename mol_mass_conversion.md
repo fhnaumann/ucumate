@@ -50,7 +50,7 @@ If you don't want to provide decimal number for the substance's molar mass coeff
 <dependency>
     <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-mol-support</artifactId>
-    <version>2.1.1</version>
+    <version>3.0.0</version>
 </dependency>
 ```
 
