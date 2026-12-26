@@ -73,10 +73,16 @@ public interface CanonicalizerService extends UcumVersioning, QuickParse {
         }
     }
 
+    /**
+     * @throws IllegalArgumentException If the factor is blank or not a number (i.e. <code>1,5</code>).
+     */
     public default CanonicalizationResult canonicalize(String factor, UCUMExpression.Term term) {
         return canonicalize(new PreciseDecimal(factor), term);
     }
 
+    /**
+     * @throws IllegalArgumentException If the factor is blank or not a number (i.e. <code>1,5</code>).
+     */
     public default CanonicalizationResult canonicalize(String factor, String term) {
         return canonicalize(new PreciseDecimal(factor), term);
     }

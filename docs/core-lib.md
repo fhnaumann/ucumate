@@ -94,3 +94,6 @@ String print = switch (convResult) {
 };
 System.out.println(print); // 1 [ft_i] is 12 [in_i]
 ```
+
+The value can be passed as the first parameter, i.e. `ucumService.convert("2.5", "[ft_i]", "[in_i]")`. An
+`IllegalArgumentException` is thrown if it is blank or not a number, i.e. `1,5` or `<5`.

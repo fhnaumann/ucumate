@@ -15,12 +15,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.util.Properties;
 import java.util.stream.Stream;
 
 import static io.github.fhnaumann.TestUtil.*;
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 public class ConverterTest {
 
@@ -101,6 +103,12 @@ public class ConverterTest {
         UCUMExpression.Term meter2 = SoloTermBuilder.builder().withPrefix(dezi, meter).asComponent().withExponent(2).withoutAnnotation().asTerm().build();
         Converter.ConversionResult result = converter.convert(new Converter.Conversion(PreciseDecimal.ONE, inch2), meter2);
         assert_cf(result, pd_u("64516000000"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " ", "1,5"})
+    public void blank_or_non_numeric_factor_throws(String factor) {
+        assertThatThrownBy(() -> converter.convert(factor, "m", "cm")).isInstanceOf(IllegalArgumentException.class);
     }
 
     private static void assert_cf(Converter.ConversionResult actual, PreciseDecimal expectedCf) {
