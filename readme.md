@@ -11,7 +11,7 @@ An [online demo](https://virtuous-respect-production.up.railway.app/) is also av
 <dependency>
     <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-core</artifactId>
-    <version>2.1.1</version>
+    <version>3.0.0</version>
 </dependency>
 ```
 

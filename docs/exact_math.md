@@ -6,7 +6,7 @@ If you work with special units and need high precision during canonicalization o
 <dependency>
     <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-core-exact-special-math</artifactId>
-    <version>2.1.1</version>
+    <version>3.0.0</version>
 </dependency>
 ```
 

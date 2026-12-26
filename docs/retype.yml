@@ -1,6 +1,10 @@
 input: .
 output: .retype
 
+# Internal notes that are not part of the website
+exclude:
+  - "RELEASING.md"
+
 url: fhnaumann.github.io/ucumate
 
 start:

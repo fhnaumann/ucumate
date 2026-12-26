@@ -6,7 +6,7 @@ Add the dependency:
 <dependency>
     <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-error-feedback</artifactId>
-    <version>2.1.1</version>
+    <version>3.0.0</version>
 </dependency>
 ```
 
