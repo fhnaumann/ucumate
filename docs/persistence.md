@@ -13,7 +13,7 @@ Add the additional dependency:
 <dependency>
     <groupId>io.github.fhnaumann</groupId>
     <artifactId>ucumate-persistence</artifactId>
-    <version>2.1.1</version>
+    <version>3.0.0</version>
 </dependency>
 ```
 

@@ -97,7 +97,7 @@ snapshot), set `UCUMATE_JAR` to its full path before the first call.
 ## Versioning
 
 The Python package version tracks the `ucumate-core` version it bundles, so
-`ucumate==2.1.1` on PyPI contains `io.github.fhnaumann:ucumate-core:2.1.1`.
+`ucumate==3.0.0` on PyPI contains `io.github.fhnaumann:ucumate-core:3.0.0`.
 
 ## License
 
