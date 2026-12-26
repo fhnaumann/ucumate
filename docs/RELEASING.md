@@ -1,6 +1,6 @@
 # Releasing ucumate
 
-Internal notes. This file is not in `docs/` because everything in there is published on the website.
+Internal notes. This file is excluded in `retype.yml`, so it is not published on the website.
 
 1. **Branch:** `git switch -c release-X.Y.Z`
 2. **Bump the version** in:
