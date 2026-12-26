@@ -81,6 +81,7 @@ A service throws an `IllegalArgumentException` if a parsed term contains a unit 
 | Very small results, i.e. `fm3` in `Gm3` | rounded to `0` | `1e-72` |
 | Blank value, i.e. `convert("", "m", "cm")` | `0` | an `IllegalArgumentException` |
 | `%`, `10*`, `[ppm]`, ... in an annotation, i.e. `mg{10*6}` | invalid | valid |
+| Unit longer than the [limit](input_limits.md) because of its annotation | valid | invalid, annotations are counted as well |
 
 ## Changes that cause compile errors
 
