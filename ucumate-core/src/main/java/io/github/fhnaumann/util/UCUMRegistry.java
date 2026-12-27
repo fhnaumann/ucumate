@@ -1,19 +1,17 @@
 package io.github.fhnaumann.util;
 
-import io.github.fhnaumann.configuration.ConfigurationRegistry;
 import io.github.fhnaumann.model.UCUMDefinition;
 import io.github.fhnaumann.model.UCUMExpression;
 import io.github.fhnaumann.model.UcumVersion;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Function;
-import java.util.stream.Collectors;
-import java.util.stream.Stream;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class UCUMRegistry {
 
@@ -22,16 +20,8 @@ public class UCUMRegistry {
 
     private static final UCUMRegistry instance = new UCUMRegistry();
 
-    private static final Map<UcumVersion, VersionSpecificUCUMRegistry> registries = initRegistries();
-
-    private static Map<UcumVersion, VersionSpecificUCUMRegistry> initRegistries() {
-        return ConfigurationRegistry.SUPPORTED_UCUM_VERSIONS.stream()
-                .map(UcumVersion::fromVersionString)
-                .collect(Collectors.toMap(
-                        Function.identity(),
-                        VersionSpecificUCUMRegistry::new
-                ));
-    }
+    // most applications only use one version, so a version is loaded when it is needed for the first time
+    private static final Map<UcumVersion, VersionSpecificUCUMRegistry> registries = new ConcurrentHashMap<>();
 
     /*
     private final UCUMDefinition.UCUMEssence ucumEssence;
@@ -60,11 +50,11 @@ public class UCUMRegistry {
     }
 
     private VersionSpecificUCUMRegistry getOrThrow(UcumVersion version) {
-        VersionSpecificUCUMRegistry versionSpecificUCUMRegistry = registries.get(version);
-        if(versionSpecificUCUMRegistry == null) {
+        if(version == null) {
             return LogUtil.logAndThrow(log, "Could not get UCUMRegistry for UCUM version {}", version);
         }
-        return versionSpecificUCUMRegistry;
+        VersionSpecificUCUMRegistry registry = registries.get(version); // never blocks, unlike computeIfAbsent
+        return registry != null ? registry : registries.computeIfAbsent(version, VersionSpecificUCUMRegistry::new);
     }
 
     public Collection<UCUMDefinition.UCUMPrefix> getPrefixes(UcumVersion version) {
@@ -107,8 +97,11 @@ public class UCUMRegistry {
         return getOrThrow(version).getConcept(concept);
     }
 
+    /**
+     * Loads all UCUM versions and parses all of their definitions.
+     */
     public void warmup() {
-        registries.values().forEach(VersionSpecificUCUMRegistry::warmup);
+        Arrays.stream(UcumVersion.values()).map(this::getOrThrow).forEach(VersionSpecificUCUMRegistry::warmup);
     }
 
     public static UCUMRegistry getInstance() {

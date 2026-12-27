@@ -1,7 +1,10 @@
 package io.github.fhnaumann.builders;
 
 import io.github.fhnaumann.configuration.CacheConfiguration;
+import io.github.fhnaumann.configuration.Configuration;
 import org.junit.jupiter.api.Test;
+
+import java.util.Properties;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -45,5 +48,11 @@ public class CacheConfigTest {
     public void test_preheat_disabled() {
         CacheConfiguration actual = CacheConfiguration.fromProps(CacheConfig.builder().enable().size(5).preHeat(false).build());
         assertThat(actual.preheat()).isFalse();
+    }
+
+    @Test
+    public void test_preheat_is_disabled_by_default() {
+        assertThat(CacheConfiguration.fromProps(new Properties()).preheat()).isFalse();
+        assertThat(CacheConfiguration.fromProps(Configuration.builder().build().asProps()).preheat()).isFalse();
     }
 }
