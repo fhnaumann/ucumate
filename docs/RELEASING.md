@@ -4,8 +4,8 @@ Internal notes. This file is excluded in `retype.yml`, so it is not published on
 
 1. **Branch:** `git switch -c release-X.Y.Z`
 2. **Bump the version** in:
-   - all `pom.xml` files, including `benchmarks` and `ucumate-python-bundle`, which are not part of the parent build
-     (`ucumate-python-bundle` has it twice: its own version and `ucumate-core`)
+   - all `pom.xml` files, including `ucumate-python-bundle`, which is not part of the parent build and has it twice
+     (its own version and `ucumate-core`)
    - `readme.md` and `docs/*.md`
    - `ucumate-python/pyproject.toml` and `ucumate-python/README.md`
    - not in `ucumate-demo`, and not in comments about old versions (i.e. `StorageFormat.java`)
