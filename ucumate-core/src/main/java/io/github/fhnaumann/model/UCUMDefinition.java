@@ -7,6 +7,7 @@ import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlElementWrapper;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlProperty;
 import com.fasterxml.jackson.dataformat.xml.annotation.JacksonXmlRootElement;
 import io.github.fhnaumann.adapters.PreciseDecimalAdapter;
+import io.github.fhnaumann.adapters.PrintSymbolAdapter;
 import io.github.fhnaumann.adapters.UCUMUnitAdapter;
 import io.github.fhnaumann.util.PreciseDecimal;
 
@@ -68,7 +69,7 @@ public sealed interface UCUMDefinition extends UCUMExpression {
             @JacksonXmlProperty(localName = "CODE", isAttribute = true) String codeCaseInsensitive,
             @JacksonXmlProperty(localName = "dim", isAttribute = true) String dim,
             @JacksonXmlProperty(localName = "name") Collection<String> names,
-            @JacksonXmlProperty(localName = "printSymbol") String printSymbol,
+            @JacksonXmlProperty(localName = "printSymbol") @JsonDeserialize(using = PrintSymbolAdapter.class) String printSymbol,
             @JacksonXmlProperty(localName = "property") String property
     ) implements CanonicalAtom {
     }
@@ -103,7 +104,7 @@ public sealed interface UCUMDefinition extends UCUMExpression {
             @JacksonXmlProperty(localName = "isArbitrary", isAttribute = true) String isArbitrary,
             @JacksonXmlProperty(localName = "class", isAttribute = true) String unitClass,
             @JacksonXmlProperty(localName = "name") Collection<String> names,
-            @JacksonXmlProperty(localName = "printSymbol") String printSymbol,
+            @JacksonXmlProperty(localName = "printSymbol") @JsonDeserialize(using = PrintSymbolAdapter.class) String printSymbol,
             @JacksonXmlProperty(localName = "property") String property,
             @JacksonXmlProperty(localName = "value") UCUMValue value
     ) {}
@@ -129,7 +130,7 @@ public sealed interface UCUMDefinition extends UCUMExpression {
             @JacksonXmlProperty(localName = "Code", isAttribute = true) String code,
             @JacksonXmlProperty(localName = "CODE", isAttribute = true) String codeCaseInsensitive,
             @JacksonXmlElementWrapper(useWrapping = false) @JacksonXmlProperty(localName = "name") Collection<String> names,
-            @JacksonXmlProperty(localName = "printSymbol") String printSymbol,
+            @JacksonXmlProperty(localName = "printSymbol") @JsonDeserialize(using = PrintSymbolAdapter.class) String printSymbol,
             @JacksonXmlProperty(localName = "value") UCUMValue value
     ) implements Concept {
     }
