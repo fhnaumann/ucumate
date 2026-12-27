@@ -67,11 +67,7 @@ public class PersistenceRegistry implements PersistenceProvider {
             int maxCanonSize = cacheConfiguration.maxCanonSize();
             int maxValSize = cacheConfiguration.maxValSize();
             boolean recordStats = cacheConfiguration.recordStats();
-            boolean preHeat = cacheConfiguration.preheat();
-            boolean overrideInsteadOfAdd = cacheConfiguration.preheatOverride();
-            List<String> defaultPreHeatCodes = PropertiesUtil.readCodeFile(PersistenceRegistry.class.getClassLoader().getResourceAsStream("pre_heat_codes.json"));
-            String preHeatCodesFilename = cacheConfiguration.preheatCodeFilename();
-            List<String> preHeatCodes = !preHeatCodesFilename.isBlank() ? PropertiesUtil.readCodeFile(preHeatCodesFilename) : List.of();
+            List<String> preHeatCodes = enableCache ? readPreHeatCodes(cacheConfiguration) : List.of();
             if(cache != null) {
                 logger.warn("Overriding existing cache.");
                 cache.clearCache();
@@ -83,15 +79,30 @@ public class PersistenceRegistry implements PersistenceProvider {
 
             cache = new InMemoryPersistenceProvider(maxCanonSize, maxValSize, recordStats);
             cache.setEnabled(enableCache);
-            if(enableCache && preHeat) {
-                List<String> mergedCodes = Stream.concat(overrideInsteadOfAdd ? new ArrayList<String>().stream() : defaultPreHeatCodes.stream(), preHeatCodes.stream())
-                        .distinct()
-                        .toList();
-                cache.preHeat(mergedCodes);
+            if(!preHeatCodes.isEmpty()) {
+                cache.preHeat(preHeatCodes);
             }
         } catch (IOException | ClassCastException e) {
             throw new IllegalStateException(e);
         }
+    }
+
+    private static List<String> readPreHeatCodes(CacheConfiguration cacheConfiguration) throws IOException {
+        String customCodesFilename = cacheConfiguration.preheatCodeFilename();
+        if(!cacheConfiguration.preheat()) {
+            if(!customCodesFilename.isBlank()) {
+                logger.warn("The codes in '{}' are ignored because preheating is disabled. Set 'ucumate.cache.preheat' to true to use them.", customCodesFilename);
+            }
+            return List.of();
+        }
+        Set<String> codes = new LinkedHashSet<>();
+        if(!cacheConfiguration.preheatOverride()) {
+            codes.addAll(PropertiesUtil.readCodeFile(PersistenceRegistry.class.getClassLoader().getResourceAsStream("pre_heat_codes.json")));
+        }
+        if(!customCodesFilename.isBlank()) {
+            codes.addAll(PropertiesUtil.readCodeFile(customCodesFilename));
+        }
+        return List.copyOf(codes);
     }
 
     /**

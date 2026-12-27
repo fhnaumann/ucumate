@@ -11,7 +11,7 @@ public record CacheConfiguration(boolean enable, int maxCanonSize, int maxValSiz
         int maxCanonSize = Integer.parseInt(properties.getProperty("ucumate.cache.maxCanonSize", "10000"));
         int maxValSize = Integer.parseInt(properties.getProperty("ucumate.cache.maxValSize", "10000"));
         boolean recordStats = Boolean.parseBoolean(properties.getProperty("ucumate.cache.recordStats", "false"));
-        boolean preHeat = Boolean.parseBoolean(properties.getProperty("ucumate.cache.preheat", "true"));
+        boolean preHeat = Boolean.parseBoolean(properties.getProperty("ucumate.cache.preheat", "false"));
         boolean overrideInsteadOfAdd = Boolean.parseBoolean(properties.getProperty("ucumate.cache.preheat.override", "false"));
         String preHeatCodesFilename = properties.getProperty("ucumate.cache.preheat.codes", "");
         return new CacheConfiguration(

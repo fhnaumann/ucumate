@@ -14,13 +14,14 @@ import org.slf4j.LoggerFactory;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Contains the definitions of a single UCUM version. All definitions are parsed with this version when the registry is
- * created. It is read-only afterwards, so it can be used from several threads.
+ * Contains the definitions of a single UCUM version. The definition of a unit is parsed with this version when it is needed
+ * for the first time. The registry can be used from several threads.
  *
  * @author Felix Naumann
  */
@@ -34,7 +35,7 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
     private final Map<String, UCUMDefinition.BaseUnit> baseUnits;
     private final Map<String, UCUMDefinition.DefinedUnit> definedUnits;
 
-    private final Map<String, UCUMExpression.Term> definedUnitSourceDefinitions;
+    private final Map<String, UCUMExpression.Term> definedUnitSourceDefinitions = new ConcurrentHashMap<>();
 
     public VersionSpecificUCUMRegistry(UcumVersion version) {
         this.version = version;
@@ -43,8 +44,6 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
         this.prefixes = identityFromList(ucumEssence.prefixes());
         this.baseUnits = identityFromList(ucumEssence.baseUnits());
         this.definedUnits = identityFromList(ucumEssence.definedUnits());
-        this.definedUnitSourceDefinitions = definedUnits.values().stream()
-                .collect(Collectors.toUnmodifiableMap(UCUMDefinition.Concept::code, this::translateUnitInsideDefinedUnitToTerm));
     }
 
     @Override
@@ -117,7 +116,12 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
         if(ownUnit == null || !hasSameDefinition(ownUnit, definedUnit)) {
             throw new IllegalArgumentException("'%s' is not defined like this in UCUM %s. Was the term parsed by a service with another UCUM version? Pass the unit as a string instead.".formatted(definedUnit.code(), version.getVersion()));
         }
-        UCUMExpression.Term term = definedUnitSourceDefinitions.get(definedUnit.code());
+        UCUMExpression.Term term = definedUnitSourceDefinitions.get(ownUnit.code());
+        if(term == null) {
+            // several threads may parse the same definition, but the result is always the same
+            term = translateUnitInsideDefinedUnitToTerm(ownUnit);
+            definedUnitSourceDefinitions.put(ownUnit.code(), term);
+        }
         if(definedUnit.code().equals("mol") && (enableMolarMassConversion && ConfigurationRegistry.get().isEnableMolMassConversion())) {
             log.debug("Changed the definition of mol (dimless) to have to point to g (mass). The required substance's molar mass has to be provided from the outer scope.");
             /*
@@ -212,6 +216,9 @@ public class VersionSpecificUCUMRegistry implements IUCUMRegistry {
         return Validator.parseByPassChecks(definition, this);
     }
 
+    /**
+     * Parses all definitions, so that this doesn't happen when they are used for the first time.
+     */
     @Override
     public void warmup() {
         prefixes.forEach((s, ucumPrefix) -> getPrefix(s));
